@@ -6,7 +6,7 @@ lastModified: 2026-11-30
 tested:
   authjs-nuxt: [nuxt@3.21.11, "@auth/core@0.41.3", next-auth@5.0.0-beta.32, "@mockatoo/connect-authjs@0.2.0", "@playwright/test@1.64.1"]
   nuxt-auth-utils-nuxt: [nuxt@4.6.4, nuxt-auth-utils@0.6.2, "@playwright/test@1.64.1"]
-  sidebase-nuxt-auth: ["@sidebase/nuxt-auth@1.4.0", next-auth@4.21.1, nuxt@4.7.0, "@playwright/test@1.65.1"]
+  sidebase-nuxt-auth: ["@sidebase/nuxt-auth@1.4.0", next-auth@4.24.15, nuxt@4.7.0, "@playwright/test@1.65.1"]
 ---
 
 # Nuxt
@@ -54,7 +54,7 @@ config does, and only when the mock is on.
   imports) and `@mockatoo/connect-authjs`
   ([`package.json`](https://github.com/mockatoo/examples/blob/main/authjs-nuxt/package.json)).
 - **`@sidebase/nuxt-auth`:** `nuxt` 4.7 or later, `@sidebase/nuxt-auth` 1.4
-  and `next-auth` 4.21.1
+  and `next-auth` 4.24.15
   ([`package.json`](https://github.com/mockatoo/examples/blob/main/sidebase-nuxt-auth/package.json)).
 - **nuxt-auth-utils:** `nuxt` 4.6 or later and `nuxt-auth-utils` 0.6
   ([`package.json`](https://github.com/mockatoo/examples/blob/main/nuxt-auth-utils-nuxt/package.json)).
@@ -395,7 +395,7 @@ const factory = <T>(provider: T): T =>
 const client = { clientId: "mockatoo", clientSecret: "mockatoo-secret" };
 ```
 
-For GitHub, `next-auth` 4.21.1 hard-codes its private-email fallback to
+For GitHub, `next-auth` 4.24.15 hard-codes its private-email fallback to
 `https://api.github.com/user/emails`, so the mock provider replaces
 `userinfo.request` to call `${origin}/github/api/v3/user/emails` instead
 ([`lib/auth.ts`](https://github.com/mockatoo/examples/blob/main/sidebase-nuxt-auth/lib/auth.ts#L116-L142)).
