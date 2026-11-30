@@ -2,10 +2,10 @@
 description: "Test Sign in with Apple without a real Apple key: Mockatoo mocks the web authorization code flow, ID tokens, refresh and revocation."
 title: "Mock Apple sign-in for tests and CI · Mockatoo"
 datePublished: 2026-10-16
-lastModified: 2026-11-26
+lastModified: 2026-11-30
 tested:
   better-auth-next: [better-auth@1.7.25, "@mockatoo/connect-better-auth@0.3.0"]
-  authjs-next: [next-auth@5.0.0-beta.32, "@mockatoo/connect-authjs@0.2.0"]
+  authjs-next: [next-auth@5.0.0-beta.32, "@mockatoo/connect-authjs@0.3.0"]
   oauth4webapi-hono: [hono@4.13.18, oauth4webapi@3.8.8]
 ---
 
