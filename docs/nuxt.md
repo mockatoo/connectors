@@ -1,37 +1,43 @@
 ---
-description: "Test Google, GitHub, Apple and other OAuth sign-in in Nuxt with Mockatoo: Auth.js or nuxt-auth-utils pointed at the mock, Playwright tests and CI."
-title: "Test Nuxt OAuth login: Auth.js, nuxt-auth-utils · Mockatoo"
+description: "Test Google, GitHub, Apple and other OAuth sign-in in Nuxt with Mockatoo: NuxtAuth, Auth.js or nuxt-auth-utils pointed at the mock, Playwright tests and CI."
+title: "Test Nuxt OAuth login: NuxtAuth, Auth.js · Mockatoo"
 datePublished: 2026-11-20
-lastModified: 2026-11-26
+lastModified: 2026-11-30
 tested:
   authjs-nuxt: [nuxt@3.21.11, "@auth/core@0.41.3", next-auth@5.0.0-beta.32, "@mockatoo/connect-authjs@0.2.0", "@playwright/test@1.64.1"]
   nuxt-auth-utils-nuxt: [nuxt@4.6.4, nuxt-auth-utils@0.6.2, "@playwright/test@1.64.1"]
+  sidebase-nuxt-auth: ["@sidebase/nuxt-auth@1.4.0", next-auth@4.21.1, nuxt@4.7.0, "@playwright/test@1.65.1"]
 ---
 
 # Nuxt
 
-Sign in through OAuth in a Nuxt app, locally and in CI, with Auth.js or
-nuxt-auth-utils.
+Sign in through OAuth in a Nuxt app, locally and in CI, with Auth.js,
+`@sidebase/nuxt-auth` or nuxt-auth-utils.
 
 - **Auth.js** covers all eight providers Mockatoo mocks. One Nitro server
   route hands each request to `@auth/core`, and `@mockatoo/connect-authjs`
   swaps each provider for one pointed at the mock.
+- **`@sidebase/nuxt-auth`** covers all eight providers. Its `authjs` provider
+  pins NextAuth v4 (`next-auth` ~4.21.1), so `@mockatoo/connect-authjs`
+  (Auth.js v5) doesn't apply; instead you override each provider's OAuth URLs
+  and pass the shared `mockatoo` client.
 - **nuxt-auth-utils** covers Google, GitHub, Facebook, Microsoft and X. It
   needs no connector: each provider handler reads its endpoints from
   `runtimeConfig.oauth`, so the mock only changes config.
 
 **Examples on GitHub:** [`mockatoo/examples/authjs-nuxt`](https://github.com/mockatoo/examples/tree/main/authjs-nuxt)
-(Nuxt 3) and [`mockatoo/examples/nuxt-auth-utils-nuxt`](https://github.com/mockatoo/examples/tree/main/nuxt-auth-utils-nuxt)
+(Nuxt 3), [`mockatoo/examples/sidebase-nuxt-auth`](https://github.com/mockatoo/examples/tree/main/sidebase-nuxt-auth)
+(Nuxt 4) and [`mockatoo/examples/nuxt-auth-utils-nuxt`](https://github.com/mockatoo/examples/tree/main/nuxt-auth-utils-nuxt)
 (Nuxt 4). The Auth.js connector setup is the same as in
 [`authjs-next`](https://github.com/mockatoo/examples/tree/main/authjs-next)
 and [`authjs-sveltekit`](https://github.com/mockatoo/examples/tree/main/authjs-sveltekit).
 
 ## How it works
 
-1. Your sign-in button starts the library's flow (Auth.js:
-   `/api/auth/signin/<provider>`, nuxt-auth-utils: `/auth/<provider>`), which
-   redirects to the mock on the provider's real paths:
-   `accounts.google.com/o/oauth2/v2/auth` becomes
+1. Your sign-in button starts the library's flow (Auth.js and
+   `@sidebase/nuxt-auth`: `/api/auth/signin/<provider>`, nuxt-auth-utils:
+   `/auth/<provider>`), which redirects to the mock on the provider's real
+   paths: `accounts.google.com/o/oauth2/v2/auth` becomes
    `app.mockatoo.globalunderdog.com/google/o/oauth2/v2/auth`.
 2. You (or a test) fill in the login page and click **Authorize**.
 3. The mock redirects back to your callback. The library exchanges the code
@@ -47,6 +53,9 @@ config does, and only when the mock is on.
 - **Auth.js:** `nuxt` 3, `@auth/core`, `next-auth` 5 (for its provider
   imports) and `@mockatoo/connect-authjs`
   ([`package.json`](https://github.com/mockatoo/examples/blob/main/authjs-nuxt/package.json)).
+- **`@sidebase/nuxt-auth`:** `nuxt` 4.7 or later, `@sidebase/nuxt-auth` 1.4
+  and `next-auth` 4.21.1
+  ([`package.json`](https://github.com/mockatoo/examples/blob/main/sidebase-nuxt-auth/package.json)).
 - **nuxt-auth-utils:** `nuxt` 4.6 or later and `nuxt-auth-utils` 0.6
   ([`package.json`](https://github.com/mockatoo/examples/blob/main/nuxt-auth-utils-nuxt/package.json)).
 - **A Mockatoo test account.** Sign up at
@@ -338,13 +347,66 @@ already knows the user.
 | Microsoft | `userURL` set to Graph's OpenID Connect userinfo, which returns `name` and `email`. The default, Graph's `/v1.0/me`, returns `displayName` and `mail` |
 | X | The `users.read tweet.read` scope. X's OAuth 2.0 API has no email, so the session holds the name |
 
-Use Auth.js for Apple, Discord or LinkedIn.
+Use Auth.js or `@sidebase/nuxt-auth` for Apple, Discord or LinkedIn.
+
+## Set up @sidebase/nuxt-auth
+
+`@sidebase/nuxt-auth` pins NextAuth v4 (`next-auth` ~4.21.1), while
+`@mockatoo/connect-authjs` targets Auth.js v5 (`@auth/core` >= 0.37.1).
+Instead of a connector, override each NextAuth v4 provider's OAuth URLs and
+pass Mockatoo's shared client.
+
+### Mount NuxtAuthHandler
+
+[`server/api/auth/[...].ts`](https://github.com/mockatoo/examples/blob/main/sidebase-nuxt-auth/server/api/auth/%5B...%5D.ts)
+switches between mock and real providers outside production:
+
+```ts
+import { NuxtAuthHandler } from "#auth";
+import { authOptions } from "../../../lib/auth";
+
+const config = useRuntimeConfig();
+
+export default NuxtAuthHandler(
+	authOptions(
+		process.env.NODE_ENV !== "production" || config.mockatooForce,
+		config.public.mockatooUrl,
+	),
+);
+```
+
+[`nuxt.config.ts`](https://github.com/mockatoo/examples/blob/main/sidebase-nuxt-auth/nuxt.config.ts)
+sets `auth: { provider: { type: "authjs", trustHost: true } }` so localhost
+and preview URLs need no `AUTH_ORIGIN`. As with the other Nuxt examples, the
+committed [`.env`](https://github.com/mockatoo/examples/blob/main/sidebase-nuxt-auth/.env)
+sets `MOCKATOO_FORCE=true` for the demo build; delete that line before
+shipping.
+
+### Point NextAuth v4 providers at the mock
+
+[`lib/auth.ts`](https://github.com/mockatoo/examples/blob/main/sidebase-nuxt-auth/lib/auth.ts)
+unwraps CommonJS `.default` exports for Nitro and overrides each provider's
+endpoints with the shared `mockatoo` / `mockatoo-secret` client:
+
+```ts
+const factory = <T>(provider: T): T =>
+	(provider as { default?: T }).default ?? provider;
+
+const client = { clientId: "mockatoo", clientSecret: "mockatoo-secret" };
+```
+
+For GitHub, `next-auth` 4.21.1 hard-codes its private-email fallback to
+`https://api.github.com/user/emails`, so the mock provider replaces
+`userinfo.request` to call `${origin}/github/api/v3/user/emails` instead
+([`lib/auth.ts`](https://github.com/mockatoo/examples/blob/main/sidebase-nuxt-auth/lib/auth.ts#L116-L142)).
+[`tests/tags/private.spec.ts`](https://github.com/mockatoo/examples/blob/main/sidebase-nuxt-auth/tests/tags/private.spec.ts)
+verifies that fallback with `you+e2e-<uuid>.private@example.com`.
 
 ## Run it
 
-Create `.env.local` with the library's secret, `AUTH_SECRET` (Auth.js) or
-`NUXT_APP_SECRET` (nuxt-auth-utils), set to the output of
-`openssl rand -base64 32`. Then run, in either example:
+Create `.env.local` with the library's secret, `AUTH_SECRET` (Auth.js or
+`@sidebase/nuxt-auth`) or `NUXT_APP_SECRET` (nuxt-auth-utils), set to the
+output of `openssl rand -base64 32`. Then run, in any of the three examples:
 
 ```sh
 pnpm install
@@ -382,8 +444,11 @@ export default defineConfig({
 
 [`tests/sign-in.spec.ts`](https://github.com/mockatoo/examples/blob/main/authjs-nuxt/tests/sign-in.spec.ts)
 signs in and out with every provider, and declines consent with Google. The
+[`@sidebase/nuxt-auth` spec](https://github.com/mockatoo/examples/blob/main/sidebase-nuxt-auth/tests/sign-in.spec.ts)
+covers the same eight providers (plus [`tests/tags/private.spec.ts`](https://github.com/mockatoo/examples/blob/main/sidebase-nuxt-auth/tests/tags/private.spec.ts)
+for GitHub's private email fallback), and the
 [nuxt-auth-utils spec](https://github.com/mockatoo/examples/blob/main/nuxt-auth-utils-nuxt/tests/sign-in.spec.ts)
-is the same, with its five providers:
+covers its five providers:
 
 ```ts
 await page.goto("/");
@@ -425,9 +490,10 @@ secrets:
     MOCKATOO_TEST_PASSWORD: ${{ secrets.MOCKATOO_TEST_PASSWORD }}
 ```
 
-The nuxt-auth-utils
-[workflow](https://github.com/mockatoo/examples/blob/main/.github/workflows/nuxt-auth-utils-nuxt.yml)
-is the same with `NUXT_APP_SECRET`. More in [Run in CI](ci.md).
+The [`@sidebase/nuxt-auth` workflow](https://github.com/mockatoo/examples/blob/main/.github/workflows/sidebase-nuxt-auth.yml)
+and the [nuxt-auth-utils workflow](https://github.com/mockatoo/examples/blob/main/.github/workflows/nuxt-auth-utils-nuxt.yml)
+follow the same pattern (using `NUXT_APP_SECRET` for nuxt-auth-utils). More in
+[Run in CI](ci.md).
 
 ## Troubleshooting
 
