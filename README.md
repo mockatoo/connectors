@@ -13,6 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/mockatoo/connectors/actions/workflows/ci.yml"><img src="https://github.com/mockatoo/connectors/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/mockatoo/connectors/actions/workflows/audit.yml"><img src="https://github.com/mockatoo/connectors/actions/workflows/audit.yml/badge.svg" alt="Dependency audit"></a>
 </p>
 
 <p align="center">
