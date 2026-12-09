@@ -18,9 +18,18 @@ vi.hoisted(() => {
 
 afterEach(() => vi.unstubAllEnvs());
 
-type Options = { issuer?: string; enterprise?: { baseUrl?: string } };
-const options = (provider: { options?: unknown }) =>
-	provider.options as Options;
+type Options = {
+	issuer?: string;
+	enterprise?: { baseUrl?: string };
+	authorization?: unknown;
+	token?: unknown;
+	userinfo?: unknown;
+	clientId?: unknown;
+	clientSecret?: unknown;
+	profile?: unknown;
+};
+const options = (provider: object) =>
+	(provider as { options?: unknown }).options as Options;
 
 it("points every provider at the configured environment URL", () => {
 	expect(options(MockGoogle()).issuer).toBe(`${MOCKATOO_URL}/google`);
@@ -37,7 +46,7 @@ it("points Auth.js's Discord provider's three URLs at the mock, keeping its scop
 	const provider = MockDiscord({
 		authorization: { params: { prompt: "consent" } },
 	});
-	expect(provider.options).toMatchObject({
+	expect(options(provider)).toMatchObject({
 		authorization: {
 			url: "http://mock.test/discord/api/oauth2/authorize",
 			params: { prompt: "consent" },
@@ -45,32 +54,32 @@ it("points Auth.js's Discord provider's three URLs at the mock, keeping its scop
 		token: "http://mock.test/discord/api/oauth2/token",
 		userinfo: "http://mock.test/discord/api/users/@me",
 	});
-	expect(provider.options).not.toHaveProperty("issuer");
+	expect(options(provider)).not.toHaveProperty("issuer");
 	// The app's workaround for Discord's iss names the real issuer; the mock's replaces it.
-	expect(MockDiscord({ issuer: "https://discord.com" }).options?.issuer).toBe(
+	expect(options(MockDiscord({ issuer: "https://discord.com" })).issuer).toBe(
 		"http://mock.test/discord",
 	);
-	expect(MockDiscord().options?.token).toBe(
+	expect(options(MockDiscord()).token).toBe(
 		`${MOCKATOO_URL}/discord/api/oauth2/token`,
 	);
-	expect(MockDiscord({ authorization: "x" }).options?.authorization).toEqual({
+	expect(options(MockDiscord({ authorization: "x" })).authorization).toEqual({
 		url: `${MOCKATOO_URL}/discord/api/oauth2/authorize`,
 	});
 });
 
 it("points Auth.js's LinkedIn provider at the mock's LinkedIn issuer", () => {
 	const provider = MockLinkedIn({});
-	expect(provider.options).toMatchObject({
+	expect(options(provider)).toMatchObject({
 		issuer: "http://mock.test/linkedin/oauth",
 		clientId: "mockatoo",
 		clientSecret: "mockatoo-secret",
 	});
 	expect(provider.type).toBe("oidc");
-	expect(MockLinkedIn().options?.issuer).toBe(`${MOCKATOO_URL}/linkedin/oauth`);
+	expect(options(MockLinkedIn()).issuer).toBe(`${MOCKATOO_URL}/linkedin/oauth`);
 });
 
 it("points Auth.js's Twitter provider at the mock's X endpoints, keeping its query strings", () => {
-	expect(MockTwitter({}).options).toMatchObject({
+	expect(options(MockTwitter({}))).toMatchObject({
 		clientId: "mockatoo",
 		clientSecret: "mockatoo-secret",
 		authorization: {
@@ -83,12 +92,14 @@ it("points Auth.js's Twitter provider at the mock's X endpoints, keeping its que
 		},
 	});
 	// An app's own scope and user.fields carry over, by URL or by params.
-	const custom = MockTwitter({
-		authorization:
-			"https://x.com/i/oauth2/authorize?scope=users.read%20tweet.read%20users.email",
-		userinfo:
-			"https://api.x.com/2/users/me?user.fields=profile_image_url,confirmed_email",
-	}).options;
+	const custom = options(
+		MockTwitter({
+			authorization:
+				"https://x.com/i/oauth2/authorize?scope=users.read%20tweet.read%20users.email",
+			userinfo:
+				"https://api.x.com/2/users/me?user.fields=profile_image_url,confirmed_email",
+		}),
+	);
 	expect(custom?.authorization).toEqual({
 		url: `${MOCKATOO_URL}/x/i/oauth2/authorize`,
 		params: { scope: "users.read tweet.read users.email" },
@@ -97,8 +108,8 @@ it("points Auth.js's Twitter provider at the mock's X endpoints, keeping its que
 		url: `${MOCKATOO_URL}/x/2/users/me?user.fields=profile_image_url,confirmed_email`,
 	});
 	expect(
-		MockTwitter({ authorization: { params: { scope: "users.read" } } }).options
-			?.authorization,
+		options(MockTwitter({ authorization: { params: { scope: "users.read" } } }))
+			.authorization,
 	).toEqual({
 		url: `${MOCKATOO_URL}/x/i/oauth2/authorize`,
 		params: { scope: "users.read" },
@@ -118,7 +129,7 @@ it("moves Auth.js's Facebook URLs to the mock, keeping their paths and versions"
 			request: expect.any(Function),
 		},
 	});
-	expect(provider.options).toMatchObject({
+	expect(options(provider)).toMatchObject({
 		clientId: "mockatoo",
 		clientSecret: "mockatoo-secret",
 		authorization: { params: { scope: "email,user_birthday" } },
@@ -147,7 +158,7 @@ it.each([false, true])(
 			token: objects ? { url: token, params: { custom: "value" } } : token,
 			userinfo: objects ? { url: userinfo } : userinfo,
 		});
-		expect(provider.options).toMatchObject({
+		expect(options(provider)).toMatchObject({
 			clientId: "mockatoo",
 			clientSecret: "mockatoo-secret",
 			profile,
@@ -163,7 +174,7 @@ it.each([false, true])(
 				request: expect.any(Function),
 			},
 		});
-		expect(provider.options?.token).toEqual(
+		expect(options(provider).token).toEqual(
 			objects
 				? {
 						url: "http://mock.test/facebook/graph/v24.0/oauth/access_token",
@@ -204,5 +215,5 @@ it("takes Microsoft's tenant from the Auth.js issuer environment variable", () =
 it("keeps a custom Microsoft profile mapping", () => {
 	const profile = vi.fn();
 	const provider = MockMicrosoftEntraID({ profile });
-	expect((provider.options as { profile?: unknown }).profile).toBe(profile);
+	expect(options(provider).profile).toBe(profile);
 });

@@ -15,10 +15,14 @@ export function MockFacebook(
 ): OAuthConfig<FacebookProfile> {
 	const { authorization, token, userinfo, ...rest } = options;
 	const root = mockBase("facebook");
+	// @auth/core declares provider `options` from 0.37.1 onward, but the
+	// runtime payload also exists in older cores supported by this connector.
 	const provider = Facebook({
 		...rest,
 		...MOCK_CLIENT,
-	});
+	}) as OAuthConfig<FacebookProfile> & {
+		options?: Record<string, unknown>;
+	};
 	const move = (url: string, graph = false) => {
 		const { pathname, search } = new URL(url);
 		return `${root}${graph ? "/graph" : ""}${pathname}${search}`;
@@ -68,5 +72,5 @@ export function MockFacebook(
 			token: movedToken,
 			userinfo: movedUserinfo,
 		},
-	};
+	} as unknown as OAuthConfig<FacebookProfile>;
 }

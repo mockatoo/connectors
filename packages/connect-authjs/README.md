@@ -45,8 +45,8 @@ adapters, and bare `@auth/core` through the same import. The `@auth/core` peer
 is optional: next-auth v5 users already get `@auth/core` through next-auth,
 and `@auth/*` adapter users get it from their adapter. It is installed
 standalone only for bare `@auth/core` apps (or when npm or pnpm does not reuse
-the transitive copy). The floor is 0.37.1, the version bundled by
-next-auth 5.0.0-beta.23.
+the transitive copy). The floor is 0.32.0, the version bundled by
+next-auth 5.0.0-beta.19.
 
 ## Mockatoo URL
 

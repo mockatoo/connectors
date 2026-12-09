@@ -32,9 +32,9 @@ const cases = [
 		build: true,
 		deps: () => [`better-auth@${npmVersion("better-auth", spec)}`],
 	})),
-	// The connector's floor is @auth/core 0.37.1, the version bundled by
-	// next-auth 5.0.0-beta.23, the lowest next-auth tested. Check it and the newest beta.
-	...["5.0.0-beta.23", "beta"].map((spec) => ({
+	// The connector's floor is @auth/core 0.32.0, the version bundled by
+	// next-auth 5.0.0-beta.19, now the lowest next-auth tested. Check it and the newest beta.
+	...["5.0.0-beta.19", "5.0.0-beta.23", "beta"].map((spec) => ({
 		name: `next-auth@${spec}`,
 		pkg: "connect-authjs",
 		deps: () => {

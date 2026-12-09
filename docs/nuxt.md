@@ -352,7 +352,7 @@ Use Auth.js or `@sidebase/nuxt-auth` for Apple, Discord or LinkedIn.
 ## Set up @sidebase/nuxt-auth
 
 `@sidebase/nuxt-auth` pins NextAuth v4 (`next-auth` ~4.21.1), while
-`@mockatoo/connect-authjs` targets Auth.js v5 (`@auth/core` >= 0.37.1).
+`@mockatoo/connect-authjs` targets Auth.js v5 (`@auth/core` >= 0.32.0).
 Instead of a connector, override each NextAuth v4 provider's OAuth URLs and
 pass Mockatoo's shared client.
 
