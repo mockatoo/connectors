@@ -2,7 +2,7 @@
 description: "Test Google, GitHub, Apple and other OAuth sign-in in Next.js with Mockatoo: Auth.js or Better Auth pointed at the mock, Playwright tests and CI."
 title: "Test Next.js OAuth login: Auth.js, Better Auth · Mockatoo"
 datePublished: 2026-11-21
-lastModified: 2026-11-26
+lastModified: 2026-12-10
 tested:
   authjs-next: [next-auth@5.0.0-beta.32, next@16.4.6, "@playwright/test@1.64.1"]
   better-auth-next: [better-auth@1.7.25, next@16.4.6, "@playwright/test@1.64.1"]
@@ -360,7 +360,7 @@ More in [Run in CI](ci.md).
 ## Next steps
 
 - [All examples](https://github.com/mockatoo/examples): Auth.js, Better Auth, SvelteKit, Nuxt, Hono, Django, Flask, Laravel and Spring Boot
-- [Playwright](playwright.md) · [Cypress](cypress.md) · [Selenium](selenium.md) · [Nuxt](nuxt.md) · [Email tags](email-tags.md) · [Run in CI](ci.md)
+- [Playwright](playwright.md) · [Cypress](cypress.md) · [Selenium](selenium.md) · [Nuxt](nuxt.md) · [Supabase](supabase.md) · [Email tags](email-tags.md) · [Run in CI](ci.md)
 - [Better Auth invalid_code](https://mockatoo.globalunderdog.com/blog/better-auth-invalid-code): reproduce a failed token exchange with an email tag
 - [Let your coding agent sign in](https://mockatoo.globalunderdog.com/learn/coding-agent-sign-in): have Claude Code, Codex or Cursor set up sign-in and verify it with a passing test
 - [OAuth on localhost, previews and CI](https://mockatoo.globalunderdog.com/learn/oauth-localhost-preview-ci): why each new URL needs a registered redirect URI, and how to sign in without one
