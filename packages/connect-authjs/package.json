@@ -1,6 +1,6 @@
 {
 	"name": "@mockatoo/connect-authjs",
-	"version": "0.4.0",
+	"version": "0.4.1",
 	"description": "Mockatoo OAuth connector for Auth.js.",
 	"private": false,
 	"license": "MIT",
@@ -18,7 +18,8 @@
 	"exports": {
 		".": {
 			"types": "./dist/index.d.mts",
-			"import": "./dist/index.mjs"
+			"import": "./dist/index.mjs",
+			"default": "./dist/index.mjs"
 		}
 	},
 	"files": [

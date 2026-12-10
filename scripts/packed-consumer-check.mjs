@@ -1,8 +1,11 @@
 // Packs each connector and typechecks a fresh npm consumer that uses
 // "moduleResolution": "node" (node10), as older Next.js templates do. Node10
-// ignores `exports`, so the package needs top-level `types`. Then checks the
-// packed connect-authjs on its own: it must not list next-auth, and a plain npm
-// consumer with next-auth only must reuse next-auth's @auth/core. Run after `pnpm build`.
+// ignores `exports`, so the package needs top-level `types`. The consumer also
+// resolves the package through require(), whose exports map needs a `default`
+// (or `require`) condition — without one, CommonJS loaders such as Playwright's
+// fail with "No exports main defined". Then checks the packed connect-authjs on
+// its own: it must not list next-auth, and a plain npm consumer with next-auth
+// only must reuse next-auth's @auth/core. Run after `pnpm build`.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -68,11 +71,15 @@ for (const [dir, { source, typed, dependencies = [] }] of Object.entries(consume
 	const peers = Object.entries(pkg.peerDependencies ?? {}).map(([name, range]) => `${name}@${range}`);
 	run("npm", ["install", "--no-audit", "--no-fund", tarball, ...peers, ...dependencies, "typescript@5"], consumer);
 	try {
+		// require.resolve applies the `require`/`default` exports conditions and
+		// errors with "No exports main defined" when neither matches, without
+		// loading the module.
+		run("node", ["-e", `require.resolve(${JSON.stringify(pkg.name)}); console.log("resolves for require()")`], consumer);
 		run("npx", ["tsc", "--noEmit", "-p", "."], consumer);
-		console.log(`${pkg.name}: typechecks under moduleResolution "node"`);
+		console.log(`${pkg.name}: typechecks under moduleResolution "node" and resolves for require()`);
 		rmSync(tmp, { recursive: true, force: true });
 	} catch (error) {
-		console.error(`${pkg.name}: fails to typecheck under moduleResolution "node" (consumer kept in ${consumer})\n${error.stdout}`);
+		console.error(`${pkg.name}: fails to typecheck under moduleResolution "node" or to resolve for require() (consumer kept in ${consumer})\n${error.stdout}`);
 		failed = true;
 	}
 }
