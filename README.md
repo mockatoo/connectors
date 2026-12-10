@@ -27,7 +27,7 @@
 
 Open source connectors and documentation for [Mockatoo](https://mockatoo.globalunderdog.com). The connectors and documentation are MIT licensed. The hosted OAuth server is accessed at [https://app.mockatoo.globalunderdog.com](https://app.mockatoo.globalunderdog.com).
 
-## Get started
+## Add Mockatoo to your app
 
 ### With your agent
 
@@ -36,22 +36,22 @@ Give your agent this prompt:
 ```text
 Install the Mockatoo skill by running
 `npx skills add mockatoo/connectors --skill mockatoo`. Then run
-`npx -y @mockatoo/mockatoo@latest init` in this app’s directory and follow the
+`npx -y @mockatoo/mockatoo@latest init` in this app's directory and follow the
 skill to set up OAuth for local development and E2E tests. Verify sign-in and
 consent denial end to end.
 ```
 
 ### Manual setup
 
-Run in your app’s directory:
+Run in your app's directory:
 
 ```sh
 npx -y @mockatoo/mockatoo@latest init
 ```
 
-It installs your connector and saves test credentials to `.env.local`.
+Installs your connector and saves test credentials to `.env.local`.
 
-The CLI detects Better Auth or Auth.js. To install a connector yourself, add the package for your framework:
+The CLI picks the connector for Better Auth or Auth.js. To install one yourself, add the package for your framework:
 
 ```sh
 npm install @mockatoo/connect-better-auth   # Better Auth
