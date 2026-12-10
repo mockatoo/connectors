@@ -3,6 +3,8 @@ description: "Test Supabase signInWithOAuth with Google, Microsoft and Apple in 
 title: "Test Supabase OAuth login with a custom provider · Mockatoo"
 datePublished: 2026-12-10
 lastModified: 2026-12-10
+tested:
+  supabase-next: ["@supabase/supabase-js@2.120.0", "@supabase/ssr@0.12.7", next@16.5.1, supabase@3.6.0, "@playwright/test@1.66.0"]
 ---
 
 # Supabase
@@ -291,7 +293,7 @@ pnpm install
 pnpm supabase:start
 ```
 
-Copy `API_URL` and `PUBLISHABLE_KEY` from `pnpm exec supabase status` into
+Copy `API_URL` and `PUBLISHABLE_KEY` from `pnpm exec supabase status -o env` into
 `.env.local` as `NEXT_PUBLIC_SUPABASE_URL` and
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, then run `pnpm dev` and open
 http://localhost:3000. `pnpm supabase:stop` stops the stack.
@@ -421,8 +423,15 @@ Dashboard:
 Apple also needs `response_mode=form_post`, which the local script sets
 through the admin API's `authorization_params` field.
 
-Supabase's docs say Free plan projects can add up to 3 custom providers,
-which fits these three. Add your app's callback URL to the project's
+Supabase's [docs](https://supabase.com/docs/guides/auth/custom-oauth-providers)
+say Free plan projects can add up to 3 custom providers, which fits these
+three.
+
+Microsoft, and so its mock, sends no `email_verified` claim. Supabase Auth
+[confirms such a user](https://github.com/supabase/auth/blob/825170ff1a020491467a94d1d7d22f62080b3f6d/internal/api/external.go#L442-L475)
+only when the project doesn't require email confirmation. If it does,
+Microsoft sign-in stops with `Unverified email with …` instead. The local
+stack doesn't require it. Add your app's callback URL to the project's
 [redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls).
 
 ## Keep it out of production
@@ -437,7 +446,7 @@ providers) in production code.
 
 | Symptom | Fix |
 | --- | --- |
-| `OIDC discovery from "…" failed: oidc: issuer mismatch` when creating a provider | Use the issuer exactly as in [Provider settings](#provider-settings), with no trailing slash, and a tenant ID for Microsoft |
+| `OIDC discovery from "…" failed: oidc: issuer mismatch, expected "…" got "…"` when creating a provider | Use the issuer exactly as in [Provider settings](#provider-settings), with no trailing slash, and a tenant ID for Microsoft |
 | `over_custom_provider_quota` when creating a provider | The project has reached its custom provider limit. Delete an unused one |
 | `Unsupported provider: custom provider custom:… not found` on sign-in | The provider string in your app doesn't match the identifier, or `supabase db reset` removed the provider. Run `pnpm supabase:providers` |
 | `Unsupported provider: provider is not enabled` on sign-in | Your app asked for a built-in provider such as `google`. Check the mock switch; the example needs `MOCKATOO_FORCE=true` in `.env` for production builds |
