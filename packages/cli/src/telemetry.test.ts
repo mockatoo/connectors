@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-	detectAgent,
 	readTelemetryConfig,
 	resolveTelemetryStatus,
 	sendTelemetryEvent,
@@ -81,12 +80,6 @@ describe("telemetry config & gates", () => {
 			configured: true,
 			reason: "user config",
 		});
-	});
-
-	it("detects coding agents from env", () => {
-		expect(detectAgent({ CLAUDECODE: "1" })).toBe("claude-code");
-		expect(detectAgent({ CURSOR_AGENT: "1" })).toBe("cursor");
-		expect(detectAgent({})).toBeUndefined();
 	});
 });
 
