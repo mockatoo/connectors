@@ -32,16 +32,7 @@ writes a test account's `MOCKATOO_TEST_EMAIL` and `MOCKATOO_TEST_PASSWORD` to `.
 npx -y @mockatoo/mockatoo@latest init
 ```
 
-`init` also offers the [Mockatoo skill](https://github.com/mockatoo/connectors/blob/main/skills/mockatoo/SKILL.md),
-which teaches a coding agent the rest of the setup. At a terminal it asks first.
-A coding agent or CI is never asked: pass `--install-skill` to install the skill
-there, or `--no-install-skill` to skip it.
-
-```sh
-npx -y @mockatoo/mockatoo@latest init --install-skill
-```
-
-Under a coding agent or CI, the command prints a sign-in link and exits.
+Under a coding agent (no terminal), the command prints a sign-in link and exits.
 After signing in, the page shows a login code (`mka_…`). Paste it into the terminal, or run:
 
 ```sh

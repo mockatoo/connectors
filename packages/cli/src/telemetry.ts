@@ -2,11 +2,20 @@ import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { detectAgent } from "./agent";
 
 const POSTHOG_TOKEN = "phc_rJu86cANRFQ5Hnzi5ziFipYbQAeKLWeNdGQyQAiaZZ85";
 const POSTHOG_CAPTURE_URL = "https://us.i.posthog.com/capture/";
 const TIMEOUT_MS = 1500;
+
+const AGENTS: [string[], string][] = [
+	[["CLAUDECODE", "CLAUDE_CODE"], "claude-code"],
+	[["CURSOR_AGENT"], "cursor"],
+	[["CODEX_CI", "CODEX_SANDBOX", "CODEX_THREAD_ID"], "codex"],
+	[["WINDSURF_AGENT", "CODEIUM_AGENT"], "windsurf"],
+	[["AIDER"], "aider"],
+	[["OPENCODE"], "opencode"],
+	[["ANTIGRAVITY_AGENT"], "antigravity"],
+];
 
 export type TelemetryConfig = { enabled: boolean; installId: string };
 export type TelemetryStatus = {
@@ -107,6 +116,12 @@ export function resolveTelemetryStatus(options?: {
 			installId: config.installId,
 		};
 	return { enabled: false, configured: false, reason: "not configured" };
+}
+
+export function detectAgent(
+	env: NodeJS.ProcessEnv = process.env,
+): string | undefined {
+	return AGENTS.find(([keys]) => keys.some((k) => Boolean(env[k])))?.[1];
 }
 
 export async function sendTelemetryEvent(

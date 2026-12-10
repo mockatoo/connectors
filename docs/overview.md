@@ -2,7 +2,7 @@
 description: "Mockatoo is a hosted OAuth provider for testing Google, GitHub, Apple and other social sign-in in CI, E2E tests and coding agents, with no bot checks."
 title: "Mockatoo docs: mock OAuth sign-in for tests and CI"
 datePublished: 2026-10-16
-lastModified: 2026-11-24
+lastModified: 2026-12-10
 ---
 
 # Mockatoo
@@ -26,6 +26,7 @@ Use Mockatoo only outside production. Select its connector behind a non-producti
 - [SvelteKit](sveltekit.md): Gate Better Auth or Auth.js on `dev`, or start a new app with `npx sv add @mockatoo`
 - [Remix](remix.md): Run Auth.js in a resource route and sign in with plain HTML forms
 - [Hono](hono.md): Point oauth4webapi's discovery at the mock's issuers, no connector needed
+- [Supabase](supabase.md): Add the mock as a Supabase Auth custom OIDC provider and sign in with `signInWithOAuth`
 - [Run in CI](ci.md): GitHub Actions secrets, workflow, and parallel workers
 
 ## Failure testing

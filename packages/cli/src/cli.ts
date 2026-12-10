@@ -9,14 +9,12 @@ import {
 import { dirname, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
-import { isUnattended } from "./agent";
 import { setEnvValues } from "./env-file";
 import {
 	type Credentials,
 	decodeLoginCode,
 	LOGIN_CODE_PREFIX,
 } from "./login-code";
-import { SKILL_INSTALL_ARGS, type SkillFlag, skillStep } from "./skill";
 import {
 	resolveTelemetryStatus,
 	sendTelemetryEvent,
@@ -29,7 +27,6 @@ const ORIGIN = (
 const LOGIN_URL = `${ORIGIN}/cli`;
 const LOGIN_URL_TELEMETRY_SET = `${LOGIN_URL}?telemetry=set`;
 const DEFAULT_ENV_FILE = ".env.local";
-const DOCS_URL = "https://mockatoo.globalunderdog.com/docs";
 
 function readCliVersion(): string {
 	try {
@@ -72,10 +69,8 @@ class CliError extends Error {
 }
 
 const USAGE = `Usage:
-  mockatoo init [--framework better-auth|authjs] [--install-skill | --no-install-skill] [-e <env-file>]
-      Install the Mockatoo connector for this app, offer the Mockatoo skill for
-      your coding agent, then log in. Agents and CI are never asked: pass
-      --install-skill to install the skill there.
+  mockatoo init [--framework better-auth|authjs] [-e <env-file>]
+      Install the Mockatoo connector for this app, then log in.
   mockatoo login [code] [-e <env-file>]
       Write the test account's MOCKATOO_TEST_EMAIL and MOCKATOO_TEST_PASSWORD to the env file.
   mockatoo telemetry <status|enable|disable>
@@ -101,9 +96,9 @@ function loginUrlForMachine(): string {
 async function login(code: string | undefined, envFile: string): Promise<void> {
 	if (code === undefined) {
 		const url = loginUrlForMachine();
-		if (isUnattended()) {
-			// An Unattended Run: print the link and exit, never ask. The person
-			// pastes the command the page shows, and the agent runs it.
+		if (!process.stdin.isTTY) {
+			// Under an agent: print the link and exit. The person pastes the
+			// command the page shows, and the agent runs it.
 			console.log(`Sign in here: ${url}`);
 			console.log(
 				"Then paste the code shown on that page into the chat, and run: npx -y @mockatoo/mockatoo@latest login <code>",
@@ -112,7 +107,12 @@ async function login(code: string | undefined, envFile: string): Promise<void> {
 		}
 		openBrowser(url);
 		console.log(`Sign in here: ${url}`);
-		code = await ask("Paste the code: ");
+		const readline = createInterface({
+			input: process.stdin,
+			output: process.stdout,
+		});
+		code = await readline.question("Paste the code: ");
+		readline.close();
 	}
 
 	const credentials = decodeLoginCode(code);
@@ -146,22 +146,6 @@ function writeCredentials(envFile: string, credentials: Credentials): void {
 	console.log(
 		`Wrote MOCKATOO_TEST_EMAIL (${credentials.email}) and MOCKATOO_TEST_PASSWORD to ${relative(process.cwd(), path)}.`,
 	);
-	console.log(
-		`Next: add the Mockatoo provider to the app's auth config and verify sign-in and consent denial end to end. Steps: ${DOCS_URL}`,
-	);
-}
-
-/** Asks a person at the terminal; only call it in an Attended Run. */
-async function ask(question: string): Promise<string> {
-	const readline = createInterface({
-		input: process.stdin,
-		output: process.stdout,
-	});
-	try {
-		return await readline.question(question);
-	} finally {
-		readline.close();
-	}
 }
 
 /** Adds the env file to the repository's .gitignore unless git already ignores it. */
@@ -206,7 +190,6 @@ async function init(
 	options: {
 		framework?: string;
 		envFile: string;
-		installSkill: SkillFlag;
 	},
 	onFramework?: (framework: Framework) => void,
 ): Promise<void> {
@@ -232,18 +215,6 @@ async function init(
 				"install_failed",
 			);
 	}
-
-	await skillStep({
-		flag: options.installSkill,
-		unattended: isUnattended(),
-		ask,
-		install: () =>
-			spawnSync("npx", SKILL_INSTALL_ARGS, {
-				stdio: "inherit",
-				shell: process.platform === "win32",
-			}).status === 0,
-		log: console.log,
-	});
 
 	console.log("");
 	await login(undefined, options.envFile);
@@ -336,24 +307,6 @@ function telemetry(action: string | undefined): void {
 // ---------------------------------------------------------------------------
 // entry point
 
-/** --install-skill, --no-install-skill, or neither; both is a usage error. */
-function parseSkillFlag({
-	install,
-	skip,
-}: {
-	install?: boolean;
-	skip?: boolean;
-}): SkillFlag {
-	if (install && skip)
-		throw new CliError(
-			"Pass --install-skill or --no-install-skill, not both.",
-			"invalid_args",
-		);
-	if (install) return "install";
-	if (skip) return "skip";
-	return undefined;
-}
-
 async function main(argv: string[]): Promise<void> {
 	const { positionals, values } = parseArgs({
 		args: argv,
@@ -361,8 +314,6 @@ async function main(argv: string[]): Promise<void> {
 		options: {
 			"env-file": { type: "string", short: "e", default: DEFAULT_ENV_FILE },
 			framework: { type: "string" },
-			"install-skill": { type: "boolean" },
-			"no-install-skill": { type: "boolean" },
 			help: { type: "boolean", short: "h" },
 		},
 	});
@@ -377,23 +328,15 @@ async function main(argv: string[]): Promise<void> {
 		telemetry(arg);
 		return;
 	}
-	const skillFlag = parseSkillFlag({
-		install: values["install-skill"],
-		skip: values["no-install-skill"],
-	});
-
 	if (command === "login" || command === "init") {
 		let framework: Framework | undefined;
 		try {
 			if (command === "login") {
 				await login(arg, envFile);
 			} else {
-				await init(
-					{ framework: values.framework, envFile, installSkill: skillFlag },
-					(detected) => {
-						framework = detected;
-					},
-				);
+				await init({ framework: values.framework, envFile }, (detected) => {
+					framework = detected;
+				});
 			}
 			await sendTelemetryEvent({
 				command,
