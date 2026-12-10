@@ -16,7 +16,7 @@ import {
 	decodeLoginCode,
 	LOGIN_CODE_PREFIX,
 } from "./login-code";
-import { SKILL_INSTALL_ARGS, type SkillFlag, skillStep } from "./skill";
+import { SKILL_INSTALL_ARGS, skillStep } from "./skill";
 import {
 	resolveTelemetryStatus,
 	sendTelemetryEvent,
@@ -102,7 +102,7 @@ async function login(code: string | undefined, envFile: string): Promise<void> {
 	if (code === undefined) {
 		const url = loginUrlForMachine();
 		if (isUnattended()) {
-			// An Unattended Run: print the link and exit, never ask. The person
+			// Under an agent or CI: print the link and exit, never ask. The person
 			// pastes the command the page shows, and the agent runs it.
 			console.log(`Sign in here: ${url}`);
 			console.log(
@@ -147,11 +147,10 @@ function writeCredentials(envFile: string, credentials: Credentials): void {
 		`Wrote MOCKATOO_TEST_EMAIL (${credentials.email}) and MOCKATOO_TEST_PASSWORD to ${relative(process.cwd(), path)}.`,
 	);
 	console.log(
-		`Next: add the Mockatoo provider to the app's auth config and verify sign-in and consent denial end to end. Steps: ${DOCS_URL}`,
+		`Next: add the Mockatoo provider to the app's auth config and verify sign-in and consent denial end to end. The mockatoo skill has the steps; docs: ${DOCS_URL}`,
 	);
 }
 
-/** Asks a person at the terminal; only call it in an Attended Run. */
 async function ask(question: string): Promise<string> {
 	const readline = createInterface({
 		input: process.stdin,
@@ -206,7 +205,7 @@ async function init(
 	options: {
 		framework?: string;
 		envFile: string;
-		installSkill: SkillFlag;
+		installSkill?: boolean;
 	},
 	onFramework?: (framework: Framework) => void,
 ): Promise<void> {
@@ -336,24 +335,6 @@ function telemetry(action: string | undefined): void {
 // ---------------------------------------------------------------------------
 // entry point
 
-/** --install-skill, --no-install-skill, or neither; both is a usage error. */
-function parseSkillFlag({
-	install,
-	skip,
-}: {
-	install?: boolean;
-	skip?: boolean;
-}): SkillFlag {
-	if (install && skip)
-		throw new CliError(
-			"Pass --install-skill or --no-install-skill, not both.",
-			"invalid_args",
-		);
-	if (install) return "install";
-	if (skip) return "skip";
-	return undefined;
-}
-
 async function main(argv: string[]): Promise<void> {
 	const { positionals, values } = parseArgs({
 		args: argv,
@@ -377,10 +358,16 @@ async function main(argv: string[]): Promise<void> {
 		telemetry(arg);
 		return;
 	}
-	const skillFlag = parseSkillFlag({
-		install: values["install-skill"],
-		skip: values["no-install-skill"],
-	});
+	if (values["install-skill"] && values["no-install-skill"])
+		throw new CliError(
+			"Pass --install-skill or --no-install-skill, not both.",
+			"invalid_args",
+		);
+	const installSkill = values["install-skill"]
+		? true
+		: values["no-install-skill"]
+			? false
+			: undefined;
 
 	if (command === "login" || command === "init") {
 		let framework: Framework | undefined;
@@ -389,7 +376,7 @@ async function main(argv: string[]): Promise<void> {
 				await login(arg, envFile);
 			} else {
 				await init(
-					{ framework: values.framework, envFile, installSkill: skillFlag },
+					{ framework: values.framework, envFile, installSkill },
 					(detected) => {
 						framework = detected;
 					},

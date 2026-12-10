@@ -27,35 +27,29 @@
 
 Open source connectors and documentation for [Mockatoo](https://mockatoo.globalunderdog.com). The connectors and documentation are MIT licensed. The hosted OAuth server is accessed at [https://app.mockatoo.globalunderdog.com](https://app.mockatoo.globalunderdog.com).
 
-## Add Mockatoo to your app
+## Install
 
-### With your agent
-
-Give your agent this prompt:
-
-```text
-Install the Mockatoo skill by running
-`npx skills add mockatoo/connectors --skill mockatoo`. Then run
-`npx -y @mockatoo/mockatoo@latest init` in this app's directory and follow the
-skill to set up OAuth for local development and E2E tests. Verify sign-in and
-consent denial end to end.
-```
-
-### Manual setup
-
-Run in your app's directory:
+Run the CLI in your app's directory. It detects Better Auth or Auth.js, installs
+the matching connector, offers the Mockatoo skill for your coding agent, and
+saves test credentials to `.env.local`:
 
 ```sh
 npx -y @mockatoo/mockatoo@latest init
 ```
 
-Installs your connector and saves test credentials to `.env.local`.
+A coding agent is never asked: give it `--install-skill` to install the skill too.
 
-The CLI picks the connector for Better Auth or Auth.js. To install one yourself, add the package for your framework:
+To install a connector yourself, add the package for your framework:
 
 ```sh
 npm install @mockatoo/connect-better-auth   # Better Auth
 npm install @mockatoo/connect-authjs        # Auth.js
+```
+
+To install only the skill:
+
+```sh
+npx skills add mockatoo/connectors --skill mockatoo
 ```
 
 See the [documentation](https://mockatoo.globalunderdog.com/docs), [Mockatoo skill](skills/mockatoo/SKILL.md), and [examples](https://github.com/mockatoo/examples) for setup instructions.

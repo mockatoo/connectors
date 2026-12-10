@@ -44,10 +44,10 @@ is an intended part of the setup.
 Run this from the consumer app's directory, where its `package.json` lives:
 
 ```sh
-npx -y @mockatoo/mockatoo@latest init
+npx -y @mockatoo/mockatoo@latest init --no-install-skill
 ```
 
-`init` detects Better Auth or Auth.js, installs the matching connector with the
+`--no-install-skill` because this skill is already installed. `init` detects Better Auth or Auth.js, installs the matching connector with the
 app's package manager, then starts the credential handoff. It does not edit the
 app's auth configuration. If both frameworks or neither are detected, pass
 `--framework better-auth` or `--framework authjs` for the integration you intend

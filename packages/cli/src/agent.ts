@@ -32,7 +32,6 @@ const AGENT_ENV_VARS: { envVar: string; agent: Agent }[] = [
 	{ envVar: "AI_AGENT", agent: "other" },
 ];
 
-/** The coding agent running the CLI, from its environment variables, if any. */
 export function detectAgent(
 	env: NodeJS.ProcessEnv = process.env,
 ): Agent | undefined {
@@ -40,17 +39,13 @@ export function detectAgent(
 }
 
 /**
- * True for an Unattended Run, where no person can be relied on to answer a
- * question: stdin isn't a terminal, a coding agent is running the CLI, or `CI`
- * is set.
+ * True when no person can be relied on to answer a question: stdin isn't a
+ * terminal, a coding agent is running the CLI, or `CI` is set.
  */
-export function isUnattended({
-	env = process.env,
-	stdinIsTTY = process.stdin.isTTY,
-}: {
-	env?: NodeJS.ProcessEnv;
-	stdinIsTTY?: boolean;
-} = {}): boolean {
+export function isUnattended(
+	env: NodeJS.ProcessEnv = process.env,
+	stdinIsTTY: boolean | undefined = process.stdin.isTTY,
+): boolean {
 	const ci = env.CI?.trim().toLowerCase();
 	const inCI = ci !== undefined && ci !== "" && ci !== "false" && ci !== "0";
 	return !stdinIsTTY || detectAgent(env) !== undefined || inCI;
