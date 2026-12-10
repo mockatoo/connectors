@@ -3,18 +3,19 @@ import {
 	isYes,
 	SKILL_INSTALL_COMMAND,
 	SKILL_QUESTION,
+	type SkillFlag,
 	skillChoice,
 	skillStep,
 } from "./skill";
 
 describe("skillChoice", () => {
-	it("follows the flag, then asks only an attended run", () => {
-		expect(skillChoice(true, true)).toBe("install");
-		expect(skillChoice(true, false)).toBe("install");
-		expect(skillChoice(false, true)).toBe("skip");
-		expect(skillChoice(false, false)).toBe("skip");
-		expect(skillChoice(undefined, false)).toBe("ask");
-		expect(skillChoice(undefined, true)).toBe("tell");
+	it("follows the flag, then asks only an Attended Run", () => {
+		expect(skillChoice({ flag: "install", unattended: true })).toBe("install");
+		expect(skillChoice({ flag: "install", unattended: false })).toBe("install");
+		expect(skillChoice({ flag: "skip", unattended: true })).toBe("skip");
+		expect(skillChoice({ flag: "skip", unattended: false })).toBe("skip");
+		expect(skillChoice({ flag: undefined, unattended: false })).toBe("ask");
+		expect(skillChoice({ flag: undefined, unattended: true })).toBe("tell");
 	});
 });
 
@@ -27,7 +28,7 @@ describe("isYes", () => {
 });
 
 function run(
-	flag: boolean | undefined,
+	flag: SkillFlag,
 	unattended: boolean,
 	answer = "",
 	installs = true,
@@ -44,7 +45,7 @@ function run(
 }
 
 describe("skillStep", () => {
-	it("never asks an unattended run, and tells it the command", async () => {
+	it("never asks an Unattended Run, and tells it the command", async () => {
 		const step = run(undefined, true);
 		expect(await step.result).toBe("skipped");
 		expect(step.ask).not.toHaveBeenCalled();
@@ -54,14 +55,14 @@ describe("skillStep", () => {
 	});
 
 	it("installs without asking when given --install-skill", async () => {
-		const step = run(true, true);
+		const step = run("install", true);
 		expect(await step.result).toBe("installed");
 		expect(step.ask).not.toHaveBeenCalled();
 		expect(step.install).toHaveBeenCalledOnce();
 	});
 
 	it("skips silently with --no-install-skill", async () => {
-		const step = run(false, false);
+		const step = run("skip", false);
 		expect(await step.result).toBe("skipped");
 		expect(step.ask).not.toHaveBeenCalled();
 		expect(step.log).not.toHaveBeenCalled();
@@ -78,7 +79,7 @@ describe("skillStep", () => {
 	});
 
 	it("reports a failed install and carries on", async () => {
-		const step = run(true, true, "", false);
+		const step = run("install", true, "", false);
 		expect(await step.result).toBe("failed");
 		expect(step.log.mock.calls.at(-1)?.[0]).toContain(SKILL_INSTALL_COMMAND);
 	});
