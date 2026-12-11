@@ -111,7 +111,7 @@ export function resolveTelemetryStatus(options?: {
 
 export async function sendTelemetryEvent(
 	event: {
-		command: "init" | "login" | "supabase init";
+		command: "init" | "login";
 		framework?: string;
 		success: boolean;
 		errorKind?: string;

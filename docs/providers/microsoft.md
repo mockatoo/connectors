@@ -2,7 +2,7 @@
 description: "Test Microsoft and Entra ID sign-in in CI: Mockatoo mocks the identity platform v2.0 flow with OIDC, tenants, and work, personal and guest users."
 title: "Mock Microsoft OAuth sign-in for tests · Mockatoo"
 datePublished: 2026-10-16
-lastModified: 2026-12-11
+lastModified: 2026-11-30
 tested:
   better-auth-next: [better-auth@1.7.25, "@mockatoo/connect-better-auth@0.3.0"]
   authjs-next: [next-auth@5.0.0-beta.32, "@mockatoo/connect-authjs@0.3.0"]

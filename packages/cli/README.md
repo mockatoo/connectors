@@ -55,21 +55,26 @@ The CLI uses the hosted service automatically. For Mockatoo's own development, s
 
 Production code must not use Mockatoo. Keep the connector behind a non-production check.
 
-## Supabase
+## Free local mock for CI
 
-`supabase init` registers Mockatoo's Google, Microsoft and Apple sign-in as custom
-OIDC providers on a Supabase project, reading the local stack's URL and secret key
-from `supabase status`, or `npx supabase status` when no `supabase` is on your `PATH`:
+Run `npx mockatoo local` to start an offline GitHub OAuth mock, or call
+`startLocalMock()` in Playwright `globalSetup`. Set `MOCKATOO_URL` to the printed
+URL, `MOCKATOO_TEST_EMAIL` to the printed email, and
+`MOCKATOO_TEST_PASSWORD=local` (any value works) for your app and tests. The
+mock supports GitHub's happy path only; unsupported providers and error cases
+link to hosted Mockatoo.
 
-```sh
-npx -y @mockatoo/mockatoo@latest supabase init
+```ts
+import { startLocalMock } from "@mockatoo/mockatoo";
+
+export default async function globalSetup() {
+  const mock = await startLocalMock({ port: 0 });
+  process.env.MOCKATOO_URL = mock.url;
+  process.env.MOCKATOO_TEST_EMAIL = mock.email;
+  process.env.MOCKATOO_TEST_PASSWORD = "local";
+  return async () => mock.close();
+}
 ```
-
-`--providers google,microsoft` registers a subset (default: all three). For a hosted
-project, pass `--url https://<project-ref>.supabase.co` and a secret key via
-`--secret-key` or `SUPABASE_SECRET_KEY`. Never run it against a production project:
-the Mockatoo client secret is public. `supabase db reset` deletes custom providers,
-so rerun the command afterwards.
 
 ## Telemetry
 

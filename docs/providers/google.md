@@ -2,7 +2,7 @@
 description: "Test Google sign-in in CI without bot checks: Mockatoo mocks Google's OAuth 2.0 and OpenID Connect flow, ID tokens, PKCE and refresh tokens."
 title: "Mock Google OAuth sign-in for Playwright and CI · Mockatoo"
 datePublished: 2026-10-16
-lastModified: 2026-12-11
+lastModified: 2026-11-30
 tested:
   better-auth-next: [better-auth@1.7.25, "@mockatoo/connect-better-auth@0.3.0"]
   authjs-next: [next-auth@5.0.0-beta.32, "@mockatoo/connect-authjs@0.3.0"]

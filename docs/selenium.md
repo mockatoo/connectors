@@ -2,7 +2,7 @@
 description: "Test OAuth sign-in with Selenium and Mockatoo. Cover eight providers, reuse browser sessions, and test email tags and denied consent locally and in CI."
 title: "Mock OAuth login in Selenium tests · Mockatoo"
 datePublished: 2026-11-20
-lastModified: 2026-12-11
+lastModified: 2026-11-26
 tested:
   authjs-next: [selenium-webdriver@4.53.0]
   better-auth-next: [selenium-webdriver@4.53.0]
