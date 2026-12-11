@@ -1,4 +1,4 @@
-import { createConnection } from "node:net";
+import { request as httpRequest } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type LocalMock, startLocalMock } from "./local";
 
@@ -65,16 +65,17 @@ describe("startLocalMock", () => {
 
 	it("closes promptly after a cancelled request", async () => {
 		const mock = await start();
-		const socket = createConnection(
-			Number(new URL(mock.url).port),
-			"127.0.0.1",
-		);
+		const request = httpRequest(`${mock.url}/github/login/oauth/authorize`, {
+			method: "POST",
+			headers: {
+				Expect: "100-continue",
+				"Content-Length": "100",
+			},
+		});
+		request.on("error", () => {});
 		try {
-			await new Promise<void>((resolve) => socket.once("connect", resolve));
-			socket.write(
-				"POST /github/login/oauth/authorize HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 100\r\n\r\n",
-			);
-			socket.destroy();
+			await new Promise<void>((resolve) => request.once("continue", resolve));
+			request.destroy();
 			await Promise.race([
 				mock.close(),
 				new Promise((_, reject) =>
@@ -83,7 +84,7 @@ describe("startLocalMock", () => {
 			]);
 			await expect(fetch(`${mock.url}/`)).rejects.toThrow();
 		} finally {
-			socket.destroy();
+			request.destroy();
 		}
 	});
 
@@ -92,6 +93,7 @@ describe("startLocalMock", () => {
 		for (const redirectUri of [
 			"not-a-url",
 			"https://example.com/callback#fragment",
+			"https://example.com/callback#",
 			"https://example.com/callback?code=old",
 		]) {
 			const response = await fetch(`${mock.url}/github/login/oauth/consent`, {

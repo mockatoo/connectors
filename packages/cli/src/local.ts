@@ -148,6 +148,7 @@ export function startLocalMock(
 			}
 			if (
 				!/^https?:$/.test(parsedRedirect.protocol) ||
+				redirectUri.includes("#") ||
 				parsedRedirect.hash ||
 				parsedRedirect.searchParams.has("code")
 			)
