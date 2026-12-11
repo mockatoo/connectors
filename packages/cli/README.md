@@ -55,36 +55,6 @@ The CLI uses the hosted service automatically. For Mockatoo's own development, s
 
 Production code must not use Mockatoo. Keep the connector behind a non-production check.
 
-## Free local mock for CI
-
-Start the offline GitHub mock and export its variables before Playwright starts
-its web server. A wrapper keeps the app process and tests on the same URL:
-
-```sh
-npx --yes --package @mockatoo/mockatoo mockatoo local --port 4010 &
-MOCK_PID=$!
-trap 'kill "$MOCK_PID"' EXIT
-export MOCKATOO_URL=http://127.0.0.1:4010
-export MOCKATOO_TEST_EMAIL=test@example.com
-export MOCKATOO_TEST_PASSWORD=local
-npx playwright test
-```
-
-For an in-process setup, `startLocalMock()` can run in Playwright `globalSetup`,
-but start it from a separate launcher before invoking Playwright when the
-configured `webServer` needs the environment; `globalSetup` runs after that
-server starts. The library API is available for such a launcher:
-
-```ts
-const mock = await startLocalMock({ port: 0 });
-process.env.MOCKATOO_URL = mock.url;
-process.env.MOCKATOO_TEST_EMAIL = mock.email;
-process.env.MOCKATOO_TEST_PASSWORD = "local";
-```
-
-The mock supports GitHub's happy path only; unsupported providers and error cases
-link to hosted Mockatoo.
-
 ## Supabase
 
 `supabase init` registers Mockatoo's Google, Microsoft and Apple sign-in as custom

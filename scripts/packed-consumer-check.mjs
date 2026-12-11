@@ -15,13 +15,6 @@ import { join, resolve } from "node:path";
 // types must not be `any`: skipLibCheck (on in Next.js templates) turns an
 // unresolved import inside the connector's .d.mts into `any` instead of an error.
 const consumers = {
-	cli: {
-		source: `import { startLocalMock } from "@mockatoo/mockatoo";
-
-export const mock = startLocalMock;
-`,
-		typed: ["startLocalMock"],
-	},
 	"connect-authjs": {
 		source: `import NextAuth from "next-auth";
 import { MockGitHub, MockGoogle } from "@mockatoo/connect-authjs";
@@ -68,8 +61,7 @@ for (const [dir, { source, typed, dependencies = [] }] of Object.entries(consume
 	const pkg = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
 	const tmp = mkdtempSync(join(tmpdir(), `${dir}-consumer-`));
 	run("pnpm", ["pack", "--pack-destination", tmp], packageDir);
-	const tarballName = `${pkg.name.replace(/^@/, "").replace("/", "-")}-${pkg.version}.tgz`;
-	const tarball = join(tmp, tarballName);
+	const tarball = join(tmp, `mockatoo-${dir}-${pkg.version}.tgz`);
 	const consumer = join(tmp, "consumer");
 	mkdirSync(consumer);
 	writeFileSync(join(consumer, "package.json"), JSON.stringify({ name: "consumer", private: true }));
@@ -83,7 +75,6 @@ for (const [dir, { source, typed, dependencies = [] }] of Object.entries(consume
 		// errors with "No exports main defined" when neither matches, without
 		// loading the module.
 		run("node", ["-e", `require.resolve(${JSON.stringify(pkg.name)}); console.log("resolves for require()")`], consumer);
-		if (dir === "cli") run("node", ["-e", `if (typeof require(${JSON.stringify(pkg.name)}).startLocalMock !== "function") process.exit(1)`], consumer);
 		run("npx", ["tsc", "--noEmit", "-p", "."], consumer);
 		console.log(`${pkg.name}: typechecks under moduleResolution "node" and resolves for require()`);
 		rmSync(tmp, { recursive: true, force: true });
@@ -101,8 +92,7 @@ for (const [dir, { source, typed, dependencies = [] }] of Object.entries(consume
 	const pkg = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
 	const tmp = mkdtempSync(join(tmpdir(), "connect-authjs-npm-consumer-"));
 	run("pnpm", ["pack", "--pack-destination", tmp], packageDir);
-	const tarballName = `${pkg.name.replace(/^@/, "").replace("/", "-")}-${pkg.version}.tgz`;
-	const tarball = join(tmp, tarballName);
+	const tarball = join(tmp, `mockatoo-connect-authjs-${pkg.version}.tgz`);
 	// SvelteKit apps have no next-auth, so the packed package must not require it.
 	const packed = JSON.parse(run("tar", ["-xOf", tarball, "package/package.json"], tmp));
 	const offenders = ["dependencies", "peerDependencies"].filter((section) => packed[section]?.["next-auth"]);

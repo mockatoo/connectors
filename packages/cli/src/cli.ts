@@ -12,7 +12,6 @@ import { parseArgs } from "node:util";
 import { isUnattended } from "./agent";
 import { setEnvValues } from "./env-file";
 import { CliError } from "./errors";
-import { startLocalMock } from "./local";
 import {
 	type Credentials,
 	decodeLoginCode,
@@ -65,8 +64,6 @@ const USAGE = `Usage:
       Register Mockatoo's Google, Microsoft and Apple as Supabase Auth custom OIDC providers. Rerun after supabase db reset.
   mockatoo telemetry <status|enable|disable>
       Show or update anonymous CLI usage telemetry preference.
-  mockatoo local [--port <n>] [--email <address>]
-      Start an offline GitHub happy-path mock for local CI.
 
 Options:
   -e, --env-file  env file to write (default ${DEFAULT_ENV_FILE})
@@ -378,8 +375,6 @@ async function main(argv: string[]): Promise<void> {
 			framework: { type: "string" },
 			"install-skill": { type: "boolean" },
 			"no-install-skill": { type: "boolean" },
-			port: { type: "string" },
-			email: { type: "string" },
 			help: { type: "boolean", short: "h" },
 			url: { type: "string" },
 			"secret-key": { type: "string" },
@@ -455,48 +450,6 @@ async function main(argv: string[]): Promise<void> {
 	}
 	if (command === "telemetry") {
 		telemetry(arg);
-		return;
-	}
-	if (command === "local") {
-		const rawPort = values.port;
-		const parsedPort = rawPort === undefined ? undefined : Number(rawPort);
-		if (
-			rawPort !== undefined &&
-			(rawPort.trim() === "" ||
-				parsedPort === undefined ||
-				!Number.isInteger(parsedPort) ||
-				parsedPort < 0 ||
-				parsedPort > 65535)
-		)
-			throw new CliError(`Invalid port "${rawPort}".`, "invalid_args");
-		let mock: Awaited<ReturnType<typeof startLocalMock>>;
-		try {
-			mock = await startLocalMock({
-				port: parsedPort,
-				email: values.email,
-			});
-		} catch (error) {
-			if (error instanceof Error && error.message.startsWith("Port "))
-				throw new CliError(error.message, "invalid_args");
-			throw error;
-		}
-		let closing = false;
-		const close = async () => {
-			if (closing) {
-				process.exit(1);
-				return;
-			}
-			closing = true;
-			await new Promise<void>((resolve) => setTimeout(resolve, 25));
-			await mock.close();
-			process.exit(0);
-		};
-		process.on("SIGINT", close);
-		process.on("SIGTERM", close);
-		console.log(`Mockatoo local mock (GitHub, happy path only) at ${mock.url}`);
-		console.log(
-			`Set MOCKATOO_URL=${mock.url}, MOCKATOO_TEST_EMAIL=${mock.email} and MOCKATOO_TEST_PASSWORD=local (any value works) for your app and tests.`,
-		);
 		return;
 	}
 	const skillFlag = parseSkillFlag({
