@@ -1,6 +1,6 @@
 {
 	"name": "@mockatoo/mockatoo",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"description": "Set up Mockatoo test sign-in in a project: install the connector and write test credentials.",
 	"private": false,
 	"license": "MIT",

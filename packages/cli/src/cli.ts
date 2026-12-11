@@ -77,9 +77,10 @@ const SUPABASE_USAGE = `Usage: mockatoo supabase init [--providers google,micros
 
 Registers Mockatoo's Google, Microsoft and Apple sign-in as custom OIDC
 providers through the Supabase Auth admin API. It reads the local stack's URL
-and secret key from \`supabase status\`; pass --url for a hosted project. Safe
-to rerun: existing providers are left as they are, and the local stack's URL
-and publishable key are printed at the end.
+and secret key from \`supabase status\` (\`npx supabase status\` when no
+\`supabase\` is on PATH); pass --url for a hosted project. Safe to rerun:
+existing providers are left as they are, and the local stack's URL and
+publishable key are printed at the end.
 
 Never run it against a production project: the Mockatoo client secret is public.
 
