@@ -59,7 +59,7 @@ Production code must not use Mockatoo. Keep the connector behind a non-productio
 
 `supabase init` registers Mockatoo's Google, Microsoft and Apple sign-in as custom
 OIDC providers on a Supabase project, reading the local stack's URL and secret key
-from `supabase status`:
+from `supabase status`, or `npx supabase status` when no `supabase` is on your `PATH`:
 
 ```sh
 npx -y @mockatoo/mockatoo@latest supabase init

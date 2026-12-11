@@ -4,6 +4,7 @@ import {
 	parseProviders,
 	providerBody,
 	type RunResult,
+	runSupabaseStatus,
 	supabaseInit,
 } from "./supabase";
 
@@ -93,6 +94,59 @@ describe("createProvider", () => {
 		expect(await fail("<html>boom</html>", 502)).toEqual({
 			outcome: "failed",
 			message: "HTTP 502: <html>boom</html>",
+		});
+	});
+});
+
+describe("runSupabaseStatus", () => {
+	const ARGS = ["status", "-o", "json"];
+	const missing = (command: string): RunResult => ({
+		status: null,
+		stdout: "",
+		stderr: "",
+		error: Object.assign(new Error(`spawn ${command} ENOENT`), {
+			code: "ENOENT",
+		}),
+	});
+
+	it("runs supabase when it is on PATH", () => {
+		const spawn = vi.fn((_command: string, _args: string[]) => stackRun());
+		expect(runSupabaseStatus(spawn)).toEqual(stackRun());
+		expect(spawn.mock.calls).toEqual([["supabase", ARGS]]);
+	});
+
+	it("falls back to npx supabase when supabase is missing", () => {
+		const spawn = vi.fn((command: string, _args: string[]) =>
+			command === "supabase" ? missing(command) : stackRun(),
+		);
+		expect(runSupabaseStatus(spawn)).toEqual(stackRun());
+		expect(spawn.mock.calls).toEqual([
+			["supabase", ARGS],
+			["npx", ["--yes", "supabase", ...ARGS]],
+		]);
+	});
+
+	it("falls back when the Windows shell can't find supabase (exit 9009)", () => {
+		const spawn = vi.fn((command: string, _args: string[]) =>
+			command === "supabase"
+				? { status: 9009, stdout: "", stderr: "not recognized" }
+				: stackRun(),
+		);
+		expect(runSupabaseStatus(spawn)).toEqual(stackRun());
+		expect(spawn).toHaveBeenCalledTimes(2);
+	});
+
+	it("reports a missing CLI when neither supabase nor npx runs", async () => {
+		const spawn = (command: string) => missing(command);
+		await expect(
+			supabaseInit(
+				{ origin: ORIGIN },
+				deps(vi.fn<typeof fetch>(), () => runSupabaseStatus(spawn)),
+			),
+		).rejects.toMatchObject({
+			errorKind: "supabase_cli_missing",
+			message:
+				"Could not run the Supabase CLI (`supabase`, or `npx supabase` as a fallback). Install it, or run this through your package manager, e.g. `pnpm exec mockatoo supabase init`.",
 		});
 	});
 });
