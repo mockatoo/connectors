@@ -11,6 +11,7 @@ import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { isUnattended } from "./agent";
 import { setEnvValues } from "./env-file";
+import { CliError } from "./errors";
 import { startLocalMock } from "./local";
 import {
 	type Credentials,
@@ -18,6 +19,7 @@ import {
 	LOGIN_CODE_PREFIX,
 } from "./login-code";
 import { SKILL_INSTALL_ARGS, type SkillFlag, skillStep } from "./skill";
+import { runSupabaseStatus, supabaseInit } from "./supabase";
 import {
 	resolveTelemetryStatus,
 	sendTelemetryEvent,
@@ -52,26 +54,6 @@ const CONNECTORS = {
 } as const;
 type Framework = keyof typeof CONNECTORS;
 
-type ErrorKind =
-	| "invalid_code"
-	| "missing_env_dir"
-	| "missing_package_json"
-	| "unknown_framework"
-	| "ambiguous_framework"
-	| "framework_not_detected"
-	| "install_failed"
-	| "unknown_command"
-	| "invalid_args";
-
-class CliError extends Error {
-	constructor(
-		message: string,
-		readonly errorKind: ErrorKind,
-	) {
-		super(message);
-	}
-}
-
 const USAGE = `Usage:
   mockatoo init [--framework better-auth|authjs] [--install-skill | --no-install-skill] [-e <env-file>]
       Install the Mockatoo connector for this app, offer the Mockatoo skill for
@@ -79,6 +61,8 @@ const USAGE = `Usage:
       --install-skill to install the skill there.
   mockatoo login [code] [-e <env-file>]
       Write the test account's MOCKATOO_TEST_EMAIL and MOCKATOO_TEST_PASSWORD to the env file.
+  mockatoo supabase init [--providers google,microsoft,apple] [--url <api-url> --secret-key <key>]
+      Register Mockatoo's Google, Microsoft and Apple as Supabase Auth custom OIDC providers. Rerun after supabase db reset.
   mockatoo telemetry <status|enable|disable>
       Show or update anonymous CLI usage telemetry preference.
   mockatoo local [--port <n>] [--email <address>]
@@ -91,6 +75,34 @@ Environment variables:
   MOCKATOO_TELEMETRY=1           enable anonymous CLI telemetry
   MOCKATOO_TELEMETRY_DISABLED=1  disable anonymous CLI telemetry
   DO_NOT_TRACK=1                 disable anonymous CLI telemetry`;
+
+const SUPABASE_USAGE = `Usage: mockatoo supabase init [--providers google,microsoft,apple] [--url <api-url> --secret-key <key>]
+
+Registers Mockatoo's Google, Microsoft and Apple sign-in as custom OIDC
+providers through the Supabase Auth admin API. It reads the local stack's URL
+and secret key from \`supabase status\` (\`npx supabase status\` when no
+\`supabase\` is on PATH); pass --url for a hosted project. Safe to rerun:
+existing providers are left as they are, and the local stack's URL and
+publishable key are printed at the end.
+
+Never run it against a production project: the Mockatoo client secret is public.
+
+Options:
+  --providers   comma-separated subset of google,microsoft,apple (default: all three)
+  --url         API URL of a hosted Supabase project (default: the local stack)
+  --secret-key  secret key for the project at --url; falls back to SUPABASE_SECRET_KEY
+
+Environment variables:
+  MOCKATOO_URL  Mockatoo service URL, for Mockatoo's own development
+
+Exit codes:
+  0  every provider was created or already exists
+  1  a provider failed, or the Supabase CLI or local stack is missing
+
+Examples:
+  npx -y @mockatoo/mockatoo@latest supabase init
+  npx -y @mockatoo/mockatoo@latest supabase init --providers google
+  SUPABASE_SECRET_KEY=sb_secret_… npx -y @mockatoo/mockatoo@latest supabase init --url https://<project-ref>.supabase.co`;
 
 // ---------------------------------------------------------------------------
 // login
@@ -369,11 +381,74 @@ async function main(argv: string[]): Promise<void> {
 			port: { type: "string" },
 			email: { type: "string" },
 			help: { type: "boolean", short: "h" },
+			url: { type: "string" },
+			"secret-key": { type: "string" },
+			providers: { type: "string" },
 		},
 	});
 	const [command, arg] = positionals;
 	const envFile = values["env-file"] ?? DEFAULT_ENV_FILE;
 
+	if (command === "supabase") {
+		if (values.help) {
+			console.log(SUPABASE_USAGE);
+			return;
+		}
+		if (arg !== "init")
+			throw new CliError(
+				`Unknown command ${arg ? `"mockatoo supabase ${arg}"` : '"mockatoo supabase"'}. Run: mockatoo supabase init`,
+				"unknown_command",
+			);
+		const extra = positionals.slice(2)[0];
+		if (extra !== undefined)
+			throw new CliError(
+				`Unexpected argument "${extra}". Run: mockatoo supabase init --help`,
+				"invalid_args",
+			);
+		for (const option of [
+			"framework",
+			"install-skill",
+			"no-install-skill",
+		] as const) {
+			if (values[option] !== undefined)
+				throw new CliError(
+					`--${option} is not an option of mockatoo supabase init. Run: mockatoo supabase init --help`,
+					"invalid_args",
+				);
+		}
+		try {
+			await supabaseInit(
+				{
+					url: values.url,
+					secretKey: values.url
+						? (values["secret-key"] ?? process.env.SUPABASE_SECRET_KEY)
+						: values["secret-key"],
+					providers: values.providers,
+					origin: ORIGIN,
+				},
+				{
+					fetch,
+					runStatus: runSupabaseStatus,
+					log: console.log,
+					error: console.error,
+				},
+			);
+			await sendTelemetryEvent({
+				command: "supabase init",
+				success: true,
+				cliVersion: CLI_VERSION,
+			});
+		} catch (error) {
+			await sendTelemetryEvent({
+				command: "supabase init",
+				success: false,
+				errorKind: error instanceof CliError ? error.errorKind : "unexpected",
+				cliVersion: CLI_VERSION,
+			});
+			throw error;
+		}
+		return;
+	}
 	if (values.help || command === undefined || command === "help") {
 		console.log(USAGE);
 		return;
