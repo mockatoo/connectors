@@ -1,3 +1,4 @@
+import { createConnection } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type LocalMock, startLocalMock } from "./local";
 
@@ -60,6 +61,50 @@ describe("startLocalMock", () => {
 			headers: { Authorization: token },
 		});
 		expect(response.status).toBe(401);
+	});
+
+	it("closes promptly after a cancelled request", async () => {
+		const mock = await start();
+		const socket = createConnection(
+			Number(new URL(mock.url).port),
+			"127.0.0.1",
+		);
+		try {
+			await new Promise<void>((resolve) => socket.once("connect", resolve));
+			socket.write(
+				"POST /github/login/oauth/authorize HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 100\r\n\r\n",
+			);
+			socket.destroy();
+			await Promise.race([
+				mock.close(),
+				new Promise((_, reject) =>
+					setTimeout(() => reject(new Error("close timed out")), 500),
+				),
+			]);
+			await expect(fetch(`${mock.url}/`)).rejects.toThrow();
+		} finally {
+			socket.destroy();
+		}
+	});
+
+	it("rejects invalid consent redirect URIs", async () => {
+		const mock = await start();
+		for (const redirectUri of [
+			"not-a-url",
+			"https://example.com/callback#fragment",
+			"https://example.com/callback?code=old",
+		]) {
+			const response = await fetch(`${mock.url}/github/login/oauth/consent`, {
+				method: "POST",
+				redirect: "manual",
+				body: form({
+					query: `redirect_uri=${encodeURIComponent(redirectUri)}`,
+					decision: "approve",
+				}),
+			});
+			expect(response.status).toBe(400);
+			expect(await response.text()).toContain("redirect_uri must be");
+		}
 	});
 
 	it("shows tagged and other-email upsells with the footer", async () => {

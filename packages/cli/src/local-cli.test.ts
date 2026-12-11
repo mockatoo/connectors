@@ -73,6 +73,36 @@ describe("mockatoo local", () => {
 		},
 	);
 
+	it("closes after an aborted request on one signal", async () => {
+		const child = spawn(process.execPath, [cli(), "local", "--port", "0"], {
+			stdio: ["ignore", "pipe", "pipe"],
+		});
+		processes.push(child);
+		let output = "";
+		for await (const chunk of child.stdout) {
+			output += chunk;
+			if (output.split("\n").length >= 3) break;
+		}
+		const url = output.match(/at (http:\/\/127\.0\.0\.1:\d+)/)?.[1];
+		const socket = createConnection(
+			Number(new URL(url ?? "").port),
+			"127.0.0.1",
+		);
+		try {
+			socket.on("error", () => {});
+			await new Promise<void>((resolve) => socket.once("connect", resolve));
+			socket.write(
+				"POST /github/login/oauth/authorize HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 100\r\n\r\n",
+			);
+			const exited = exitCode(child);
+			socket.destroy();
+			child.kill("SIGTERM");
+			expect(await exited).toBe(0);
+		} finally {
+			socket.destroy();
+		}
+	});
+
 	it("force-exits on a second signal while close is stalled", async () => {
 		const child = spawn(process.execPath, [cli(), "local", "--port", "0"], {
 			stdio: ["ignore", "pipe", "pipe"],
@@ -89,20 +119,24 @@ describe("mockatoo local", () => {
 			Number(new URL(url ?? "").port),
 			"127.0.0.1",
 		);
-		socket.on("error", () => {});
-		await new Promise<void>((resolve) => socket.once("connect", resolve));
-		socket.write(
-			"POST /github/login/oauth/authorize HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 100\r\n\r\n",
-		);
-		const exited = exitCode(child);
-		child.kill("SIGTERM");
-		child.kill("SIGINT");
-		expect(
-			await Promise.race([
-				exited,
-				new Promise<number>((resolve) => setTimeout(() => resolve(-2), 1000)),
-			]),
-		).toBe(1);
-		socket.destroy();
+		try {
+			socket.on("error", () => {});
+			await new Promise<void>((resolve) => socket.once("connect", resolve));
+			socket.write(
+				"POST /github/login/oauth/authorize HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 100\r\n\r\n",
+			);
+			const exited = exitCode(child);
+			child.kill("SIGTERM");
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			child.kill("SIGINT");
+			expect(
+				await Promise.race([
+					exited,
+					new Promise<number>((resolve) => setTimeout(() => resolve(-2), 1000)),
+				]),
+			).toBe(1);
+		} finally {
+			socket.destroy();
+		}
 	});
 });

@@ -47,33 +47,28 @@ export function startLocalMock(
 		options.email ?? process.env.MOCKATOO_TEST_EMAIL ?? "test@example.com";
 	const codes = new Map<string, Code>();
 	const tokens = new Set<string>();
-	let activeRequests = 0;
 	let closePromise: Promise<void> | undefined;
-	let finishClose: (() => void) | undefined;
+	const activeResponses = new Set<ServerResponse>();
 	const server = createServer(async (request, response) => {
-		activeRequests++;
+		activeResponses.add(response);
 		try {
 			await handle(request, response);
 		} catch (error) {
-			response.statusCode = 400;
-			html(
-				response,
-				`Bad request: ${escapeHtml(error instanceof Error ? error.message : String(error))}`,
-			);
-		} finally {
-			activeRequests--;
-			if (activeRequests === 0) {
-				finishClose?.();
-				finishClose = undefined;
+			if (!response.destroyed) {
+				response.statusCode = 400;
+				html(
+					response,
+					`Bad request: ${escapeHtml(error instanceof Error ? error.message : String(error))}`,
+				);
 			}
+		} finally {
+			activeResponses.delete(response);
 		}
 	});
 	const close = (): Promise<void> => {
 		if (closePromise) return closePromise;
 		closePromise = new Promise((resolve) => {
-			const finish = () => server.close(() => resolve());
-			if (activeRequests === 0) finish();
-			else finishClose = finish;
+			server.close(() => resolve());
 		});
 		return closePromise;
 	};
@@ -143,6 +138,22 @@ export function startLocalMock(
 			const original = new URLSearchParams(query);
 			const code = randomBytes(18).toString("hex");
 			const redirectUri = required(original, "redirect_uri");
+			let parsedRedirect: URL;
+			try {
+				parsedRedirect = new URL(redirectUri);
+			} catch {
+				throw new Error(
+					"redirect_uri must be an absolute http(s) URL without a fragment or code parameter",
+				);
+			}
+			if (
+				!/^https?:$/.test(parsedRedirect.protocol) ||
+				parsedRedirect.hash ||
+				parsedRedirect.searchParams.has("code")
+			)
+				throw new Error(
+					"redirect_uri must be an absolute http(s) URL without a fragment or code parameter",
+				);
 			codes.set(code, {
 				redirectUri,
 				state: original.get("state") || undefined,
@@ -291,11 +302,24 @@ function required(form: URLSearchParams, key: string): string {
 function readBody(request: IncomingMessage): Promise<string> {
 	return new Promise((resolve) => {
 		let value = "";
-		request.setEncoding("utf8");
-		request.on("data", (chunk) => {
+		let settled = false;
+		const finish = () => {
+			if (settled) return;
+			settled = true;
+			request.off("data", onData);
+			request.off("end", finish);
+			request.off("aborted", finish);
+			request.off("close", finish);
+			resolve(value);
+		};
+		const onData = (chunk: string) => {
 			value += chunk;
-		});
-		request.on("end", () => resolve(value));
+		};
+		request.setEncoding("utf8");
+		request.on("data", onData);
+		request.on("end", finish);
+		request.on("aborted", finish);
+		request.on("close", finish);
 	});
 }
 function html(response: ServerResponse, content: string): void {
