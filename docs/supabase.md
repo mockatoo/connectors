@@ -2,9 +2,9 @@
 description: "Test Supabase signInWithOAuth with Google, Microsoft and Apple in E2E tests and CI: Mockatoo as custom OIDC providers on the local Supabase stack."
 title: "Test Supabase OAuth login with a custom provider · Mockatoo"
 datePublished: 2026-12-10
-lastModified: 2026-12-10
+lastModified: 2026-12-11
 tested:
-  supabase-next: ["@supabase/supabase-js@2.120.0", "@supabase/ssr@0.12.7", next@16.5.1, supabase@3.6.0, "@playwright/test@1.66.0"]
+  supabase-next: ["@supabase/supabase-js@2.120.0", "@supabase/ssr@0.12.7", next@16.5.1, supabase@3.6.0, "@mockatoo/mockatoo@0.3.0", "@playwright/test@1.66.0"]
 ---
 
 # Supabase
@@ -51,123 +51,38 @@ Your session handling, RLS policies and redirect URLs don't change. Only the
   then copy the email and password from the dashboard into `.env.local`
   (git-ignored) as `MOCKATOO_TEST_EMAIL` and `MOCKATOO_TEST_PASSWORD`.
 
-## Provider settings
-
-Every provider uses Mockatoo's shared client, `mockatoo` /
-`mockatoo-secret`, with type OIDC (auto-discovery):
-
-| Provider | Identifier | Issuer URL | Scopes |
-| --- | --- | --- | --- |
-| Google | `custom:mockatoo-google` | `https://app.mockatoo.globalunderdog.com/google` | `openid email profile` |
-| Microsoft | `custom:mockatoo-microsoft` | `https://app.mockatoo.globalunderdog.com/login.microsoftonline.com/00000000-0000-4000-8000-000000000001/v2.0` | `openid email profile` |
-| Apple | `custom:mockatoo-apple` | `https://app.mockatoo.globalunderdog.com/apple` | `openid email` |
-
-- The shared client accepts any `http(s)` callback, so you don't register
-  Supabase's callback URL anywhere.
-- Supabase fetches discovery from `<issuer>/.well-known/openid-configuration`
-  and requires its `issuer` to match the URL exactly.
-- **Microsoft** uses a fixed tenant ID. The multi-tenant `common` discovery
-  document names a `{tenantid}` placeholder as its issuer, so it can't match.
-- **Apple** also needs the authorization parameter `response_mode=form_post`,
-  as the real Apple does when the email scope is requested.
-- Any identifier that starts with `custom:` works. Use the same one in your
-  app code.
-
 ## Add the providers to the local stack
 
-The Supabase CLI has no `config.toml` setting for custom providers. Its
-[provider schema](https://github.com/supabase/cli/blob/24b49f242c9fbf3a268f0b47cc15de8278f225b5/packages/config/src/core/lib/cli-config/auth/providers.ts)
-lists only the built-in ones. The local Auth service still has custom
-providers [on by default](https://github.com/supabase/auth/blob/825170ff1a020491467a94d1d7d22f62080b3f6d/internal/conf/configuration.go#L95),
-so the example creates them through the Auth admin API after `supabase start`.
-
-[`supabase/create-providers.sh`](https://github.com/mockatoo/examples/blob/main/supabase-next/supabase/create-providers.sh)
-reads the stack's URL and secret key, then posts each provider:
+With the stack running, from the folder that holds `supabase/`:
 
 ```sh
-set -eu
-
-eval "$(supabase status -o env)"
-mockatoo="${MOCKATOO_URL:-https://app.mockatoo.globalunderdog.com}"
-
-create() {
-	body=$(mktemp)
-	code=$(curl -sS -o "$body" -w '%{http_code}' -X POST \
-		"$API_URL/auth/v1/admin/custom-providers" \
-		-H "apikey: $SECRET_KEY" \
-		-H "Authorization: Bearer $SECRET_KEY" \
-		-H "Content-Type: application/json" \
-		-d "$2")
-	if [ "$code" = "200" ] || [ "$code" = "201" ]; then
-		printf 'created %s\n' "$1"
-	elif [ "$code" = "400" ] && grep -q '"error_code":"conflict"' "$body"; then
-		printf '%s already exists\n' "$1"
-	else
-		cat "$body" >&2
-		rm -f "$body"
-		exit 1
-	fi
-	rm -f "$body"
-}
-
-google=$(printf '{
-  "identifier": "custom:mockatoo-google",
-  "name": "Mockatoo (Google)",
-  "provider_type": "oidc",
-  "client_id": "mockatoo",
-  "client_secret": "mockatoo-secret",
-  "issuer": "%s/google",
-  "scopes": ["openid", "email", "profile"]
-}' "$mockatoo")
-create "custom:mockatoo-google" "$google"
+npx -y @mockatoo/mockatoo@latest supabase init
 ```
 
-Microsoft and Apple follow the same pattern; Apple adds
-`authorization_params`:
+It registers `custom:mockatoo-google`, `custom:mockatoo-microsoft` and
+`custom:mockatoo-apple`, then prints the stack's URL and publishable key for
+your app's env file. `--providers google,microsoft` registers a subset. The
+[`@mockatoo/mockatoo` README](https://github.com/mockatoo/connectors/tree/main/packages/cli#supabase)
+lists its options.
 
-```sh
-microsoft=$(printf '{
-  "identifier": "custom:mockatoo-microsoft",
-  "name": "Mockatoo (Microsoft)",
-  "provider_type": "oidc",
-  "client_id": "mockatoo",
-  "client_secret": "mockatoo-secret",
-  "issuer": "%s/login.microsoftonline.com/00000000-0000-4000-8000-000000000001/v2.0",
-  "scopes": ["openid", "email", "profile"]
-}' "$mockatoo")
-create "custom:mockatoo-microsoft" "$microsoft"
-
-# Apple requires response_mode=form_post when the email scope is requested;
-# Supabase Auth accepts the POST on its callback.
-apple=$(printf '{
-  "identifier": "custom:mockatoo-apple",
-  "name": "Mockatoo (Apple)",
-  "provider_type": "oidc",
-  "client_id": "mockatoo",
-  "client_secret": "mockatoo-secret",
-  "issuer": "%s/apple",
-  "scopes": ["openid", "email"],
-  "authorization_params": {"response_mode": "form_post"}
-}' "$mockatoo")
-create "custom:mockatoo-apple" "$apple"
-```
-
-[`package.json`](https://github.com/mockatoo/examples/blob/main/supabase-next/package.json)
-runs it right after the stack starts:
+The example installs `@mockatoo/mockatoo` as a dev dependency and runs the
+command right after the stack starts
+([`package.json`](https://github.com/mockatoo/examples/blob/main/supabase-next/package.json)),
+so its [workflow](https://github.com/mockatoo/examples/blob/main/.github/workflows/supabase-next.yml)
+runs it on every CI run:
 
 ```json
-"supabase:providers": "sh supabase/create-providers.sh",
+"supabase:providers": "mockatoo supabase init",
 "supabase:start": "supabase start && pnpm supabase:providers",
 ```
 
+- Running it again is safe: a provider that already exists prints
+  `custom:mockatoo-google already exists`.
 - The providers live in the local database, so `supabase db reset` deletes
   them. Run `pnpm supabase:providers` again after each reset.
-- Creating one twice returns `400` with `"error_code":"conflict"`, which the
-  script treats as done.
-- The Auth container fetches discovery when you create a provider, so the
-  machine needs outbound HTTPS to `app.mockatoo.globalunderdog.com`.
-- The [self-hosted guide](https://supabase.com/docs/guides/self-hosting/self-hosted-custom-oauth-providers)
-  documents the same endpoint, plus `list`, update (`PUT`) and `DELETE`.
+- The Auth container fetches the mock's discovery document when you create a
+  provider, so the machine needs outbound HTTPS to
+  `app.mockatoo.globalunderdog.com`.
 
 The stack must also allow your app's callback URL.
 [`supabase/config.toml`](https://github.com/mockatoo/examples/blob/main/supabase-next/supabase/config.toml)
@@ -182,14 +97,16 @@ additional_redirect_urls = ["http://localhost:*/auth/callback"]
 
 ## Pick the provider in your app
 
-[`lib/providers.ts`](https://github.com/mockatoo/examples/blob/main/supabase-next/lib/providers.ts)
-switches each provider string on your non-production check:
+Outside production, pass the `custom:` identifier instead of the built-in
+provider.
+[`lib/providers.ts`](https://github.com/mockatoo/examples/blob/main/supabase-next/lib/providers.ts):
 
 ```ts
 const useMock =
 	process.env.NODE_ENV !== "production" ||
 	process.env.MOCKATOO_FORCE === "true";
-// The mock providers are created by supabase/create-providers.sh.
+// `mockatoo supabase init` (run by `pnpm supabase:providers`) creates the
+// custom providers.
 
 export const providers = [
 	{
@@ -197,25 +114,12 @@ export const providers = [
 		id: useMock ? "custom:mockatoo-google" : "google",
 		logo: "google",
 	},
-	{
-		name: "Microsoft",
-		id: useMock ? "custom:mockatoo-microsoft" : "azure",
-		logo: "microsoft-entra-id",
-	},
-	{
-		name: "Apple",
-		id: useMock ? "custom:mockatoo-apple" : "apple",
-		logo: "apple",
-	},
+	// …Microsoft ("azure") and Apple ("apple") follow the same pattern
 ] as const;
 ```
 
-- `google`, `azure` and `apple` are Supabase's built-in providers, which
-  production uses with your own credentials.
-- The example's committed `.env` sets `MOCKATOO_FORCE=true` so its
-  production build in CI uses the mock. Without it, sign-in fails with
-  `Unsupported provider: provider is not enabled`, because the local stack
-  has no built-in `google` provider.
+The example's tests run a production build, so its committed `.env` sets
+`MOCKATOO_FORCE=true`. Delete that line in your app.
 
 ## Sign in and exchange the code
 
@@ -293,10 +197,11 @@ pnpm install
 pnpm supabase:start
 ```
 
-Copy `API_URL` and `PUBLISHABLE_KEY` from `pnpm exec supabase status -o env` into
-`.env.local` as `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, then run `pnpm dev` and open
-http://localhost:3000. `pnpm supabase:stop` stops the stack.
+`pnpm supabase:start` starts the stack, registers the providers and prints
+the Supabase URL and publishable key. Copy them into `.env.local` as
+`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, then
+run `pnpm dev` and open http://localhost:3000. `pnpm supabase:stop` stops the
+stack.
 
 ## Test with Playwright
 
@@ -408,31 +313,26 @@ needs no Supabase setup step:
 
 ## Add the providers to a hosted project
 
-This section is not tested in CI. The example runs only on the local stack.
-These steps follow Supabase's docs (checked 2026-12-10). In the Supabase
-Dashboard:
+**Never run this against a production project.** It isn't tested in CI;
+the example runs only on the local stack. Pass the project's API URL and a
+[secret key](https://supabase.com/docs/guides/api/api-keys):
 
-1. Open [Auth Providers](https://supabase.com/dashboard/project/_/auth/providers)
-   and click **New Provider**.
-2. Select **Auto-discovery (OIDC)**.
-3. Enter the identifier, Client ID (`mockatoo`), Client Secret
-   (`mockatoo-secret`) and Issuer URL from
-   [Provider settings](#provider-settings).
-4. Click **Create and enable provider**.
+```sh
+SUPABASE_SECRET_KEY=sb_secret_… npx -y @mockatoo/mockatoo@latest supabase init --url https://<project-ref>.supabase.co
+```
 
-Apple also needs `response_mode=form_post`, which the local script sets
-through the admin API's `authorization_params` field.
-
-Supabase's [docs](https://supabase.com/docs/guides/auth/custom-oauth-providers)
-say Free plan projects can add up to 3 custom providers, which fits these
-three.
-
-Microsoft, and so its mock, sends no `email_verified` claim. Supabase Auth
-[confirms such a user](https://github.com/supabase/auth/blob/825170ff1a020491467a94d1d7d22f62080b3f6d/internal/api/external.go#L442-L475)
-only when the project doesn't require email confirmation. If it does,
-Microsoft sign-in stops with `Unverified email with …` instead. The local
-stack doesn't require it. Add your app's callback URL to the project's
-[redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls).
+- The command ignores `SUPABASE_URL` in your environment. It only leaves the
+  local stack when you pass `--url`.
+- Supabase's [docs](https://supabase.com/docs/guides/auth/custom-oauth-providers)
+  (checked 2026-12-10) say Free plan projects can add up to 3 custom
+  providers, which fits these three.
+- Add your app's callback URL to the project's
+  [redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls).
+- Microsoft, and so its mock, sends no `email_verified` claim. Supabase Auth
+  [confirms such a user](https://github.com/supabase/auth/blob/825170ff1a020491467a94d1d7d22f62080b3f6d/internal/api/external.go#L442-L475)
+  only when the project doesn't require email confirmation. If it does,
+  Microsoft sign-in stops with `Unverified email with …` instead. The local
+  stack doesn't require it.
 
 ## Keep it out of production
 
@@ -442,15 +342,49 @@ Mockatoo account they control. Add them only to development, staging and
 local projects, and keep `google`, `azure` and `apple` (or your real
 providers) in production code.
 
+## What the command registers
+
+You only need this to create the providers some other way, such as in the
+Dashboard. The Supabase CLI has no `config.toml` setting for custom
+providers: its [provider schema](https://github.com/supabase/cli/blob/24b49f242c9fbf3a268f0b47cc15de8278f225b5/packages/config/src/core/lib/cli-config/auth/providers.ts)
+lists only the built-in ones. So the command posts each provider to the Auth
+admin API, `POST /auth/v1/admin/custom-providers`, which the
+[self-hosted guide](https://supabase.com/docs/guides/self-hosting/self-hosted-custom-oauth-providers)
+documents. The local Auth service has custom providers
+[on by default](https://github.com/supabase/auth/blob/825170ff1a020491467a94d1d7d22f62080b3f6d/internal/conf/configuration.go#L95).
+
+Every provider is type OIDC (auto-discovery) with Mockatoo's shared client,
+`mockatoo` / `mockatoo-secret`:
+
+| Provider | Identifier | Issuer URL | Scopes |
+| --- | --- | --- | --- |
+| Google | `custom:mockatoo-google` | `https://app.mockatoo.globalunderdog.com/google` | `openid email profile` |
+| Microsoft | `custom:mockatoo-microsoft` | `https://app.mockatoo.globalunderdog.com/login.microsoftonline.com/00000000-0000-4000-8000-000000000001/v2.0` | `openid email profile` |
+| Apple | `custom:mockatoo-apple` | `https://app.mockatoo.globalunderdog.com/apple` | `openid email` |
+
+- **Microsoft** uses a fixed tenant ID. Supabase requires the discovery
+  document's `issuer` to match the URL exactly, and the multi-tenant `common`
+  document names a `{tenantid}` placeholder.
+- **Apple** also sets the authorization parameter `response_mode=form_post`
+  (`"authorization_params": {"response_mode": "form_post"}`), as the real
+  Apple requires when the email scope is requested.
+- The shared client accepts any `http(s)` callback, so you don't register
+  Supabase's callback URL anywhere.
+
+The command's [source](https://github.com/mockatoo/connectors/blob/main/packages/cli/src/supabase.ts)
+has the exact request bodies.
+
 ## Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |
-| `OIDC discovery from "…" failed: oidc: issuer mismatch, expected "…" got "…"` when creating a provider | Use the issuer exactly as in [Provider settings](#provider-settings), with no trailing slash, and a tenant ID for Microsoft |
-| `over_custom_provider_quota` when creating a provider | The project has reached its custom provider limit. Delete an unused one |
+| ``No running local Supabase stack found. Start it with `supabase start`, or pass --url and --secret-key for a hosted project.`` | Start the stack, and run the command from the folder that holds `supabase/` |
+| ``Could not run the Supabase CLI (supabase). Install it, or run this through your package manager, e.g. `pnpm exec mockatoo supabase init`.`` | The `supabase` binary isn't on your `PATH`. Run the command from a `package.json` script, as the example does |
+| `custom:mockatoo-google failed: HTTP 400: OIDC discovery from "…" failed: …` | The Auth container couldn't fetch or match the mock's discovery document. Check outbound HTTPS to `app.mockatoo.globalunderdog.com`; if you created the provider by hand, use the issuer exactly as in [the table](#what-the-command-registers) |
+| `custom:mockatoo-apple failed: HTTP 400: Maximum number of custom OAuth/OIDC providers reached` | The project has reached its [custom provider limit](https://github.com/supabase/auth/blob/825170ff1a020491467a94d1d7d22f62080b3f6d/internal/api/custom_oauth_admin.go#L195-L206). Delete an unused one, or register fewer with `--providers` |
 | `Unsupported provider: custom provider custom:… not found` on sign-in | The provider string in your app doesn't match the identifier, or `supabase db reset` removed the provider. Run `pnpm supabase:providers` |
 | `Unsupported provider: provider is not enabled` on sign-in | Your app asked for a built-in provider such as `google`. Check the mock switch; the example needs `MOCKATOO_FORCE=true` in `.env` for production builds |
-| `invalid_request: response_mode must be form_post when name or email scope is requested.` on the Apple page | Add `"authorization_params": {"response_mode": "form_post"}` to the Apple provider |
+| `invalid_request: response_mode must be form_post when name or email scope is requested.` on the Apple page | The Apple provider was created without `form_post`. Delete it and rerun the command |
 | Supabase redirects to the Site URL instead of `redirectTo` | Add the `redirectTo` URL to the project's redirect URLs |
 | Login fails after a password change | Copy the new password from the dashboard into `.env.local` and your secrets |
 
