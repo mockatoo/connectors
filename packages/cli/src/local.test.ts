@@ -53,6 +53,13 @@ describe("startLocalMock", () => {
 			body: form({ code, redirect_uri: redirectUri }),
 		});
 		const token = (await response.json()).access_token;
+		response = await fetch(`${mock.url}/github/login/oauth/access_token`, {
+			method: "POST",
+			headers: { Accept: "application/json" },
+			body: form({ code, redirect_uri: redirectUri }),
+		});
+		expect(response.status).toBe(200);
+		expect((await response.json()).error).toBe("bad_verification_code");
 		response = await fetch(`${mock.url}/github/api/v3/user`, {
 			headers: { Authorization: `Bearer ${token}` },
 		});

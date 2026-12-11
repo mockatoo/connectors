@@ -37,6 +37,21 @@ describe("mockatoo local", () => {
 		expect(await exitCode(child)).toBe(0);
 	});
 
+	it("handles SIGTERM sent immediately after readiness", async () => {
+		const child = spawn(process.execPath, [cli(), "local", "--port", "0"], {
+			stdio: ["ignore", "pipe", "pipe"],
+		});
+		processes.push(child);
+		let lines = 0;
+		for await (const chunk of child.stdout) {
+			lines += String(chunk).split("\n").length - 1;
+			if (lines >= 2) break;
+		}
+		const exited = exitCode(child);
+		child.kill("SIGTERM");
+		expect(await exited).toBe(0);
+	});
+
 	it("rejects a second server on a taken port with only the exact message", async () => {
 		const occupied = await startLocalMock({ port: 0 });
 		try {

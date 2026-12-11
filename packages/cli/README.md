@@ -61,7 +61,7 @@ Start the offline GitHub mock and export its variables before Playwright starts
 its web server. A wrapper keeps the app process and tests on the same URL:
 
 ```sh
-npx mockatoo local --port 4010 &
+npx npx --yes --package @mockatoo/mockatoo mockatoo local --port 4010 &
 MOCK_PID=$!
 trap 'kill "$MOCK_PID"' EXIT
 export MOCKATOO_URL=http://127.0.0.1:4010

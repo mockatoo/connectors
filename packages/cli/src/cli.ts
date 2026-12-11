@@ -405,10 +405,6 @@ async function main(argv: string[]): Promise<void> {
 				throw new CliError(error.message, "invalid_args");
 			throw error;
 		}
-		console.log(`Mockatoo local mock (GitHub, happy path only) at ${mock.url}`);
-		console.log(
-			`Set MOCKATOO_URL=${mock.url}, MOCKATOO_TEST_EMAIL=${mock.email} and MOCKATOO_TEST_PASSWORD=local (any value works) for your app and tests.`,
-		);
 		let closing = false;
 		const close = async () => {
 			if (closing) {
@@ -422,6 +418,10 @@ async function main(argv: string[]): Promise<void> {
 		};
 		process.on("SIGINT", close);
 		process.on("SIGTERM", close);
+		console.log(`Mockatoo local mock (GitHub, happy path only) at ${mock.url}`);
+		console.log(
+			`Set MOCKATOO_URL=${mock.url}, MOCKATOO_TEST_EMAIL=${mock.email} and MOCKATOO_TEST_PASSWORD=local (any value works) for your app and tests.`,
+		);
 		return;
 	}
 	const skillFlag = parseSkillFlag({
