@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CliError } from "./errors";
 import { runTroubleshoot, troubleshootStatePath } from "./troubleshoot";
 
@@ -66,6 +66,32 @@ describe("troubleshoot CLI", () => {
 		).resolves.toBeUndefined();
 	});
 
+	it("prints --json with the queryId and rejects --fixed without state", async () => {
+		const options = setup();
+		const output: string[] = [];
+		await runTroubleshoot({
+			...options,
+			query: "x",
+			json: true,
+			out: (line) => output.push(line),
+			fetchImpl: async () => Response.json({ rows }),
+		});
+		const parsed = JSON.parse(output[0]) as {
+			rows: unknown[];
+			queryId: string;
+		};
+		expect(parsed.rows).toEqual(rows);
+		expect(parsed.queryId).toMatch(
+			/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+		);
+		await expect(
+			runTroubleshoot({ ...setup(), fixed: "none" }),
+		).rejects.toMatchObject({
+			exitCode: 1,
+			message: expect.stringContaining("Run a query first"),
+		});
+	});
+
 	it("reports unreachable servers as exit 1", async () => {
 		const options = setup();
 		try {
@@ -81,5 +107,83 @@ describe("troubleshoot CLI", () => {
 			expect(error).toBeInstanceOf(CliError);
 			expect((error as CliError).exitCode).toBe(1);
 		}
+	});
+});
+
+describe("troubleshoot telemetry", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	function posthogBodies(fetchMock: ReturnType<typeof vi.fn>) {
+		return fetchMock.mock.calls
+			.filter(([url]) => String(url).includes("posthog.com"))
+			.map(([, init]) => JSON.parse(String(init?.body)));
+	}
+
+	it("sends query and feedback events when telemetry is enabled", async () => {
+		const fetchMock = vi.fn(async () => new Response("{}"));
+		vi.stubGlobal("fetch", fetchMock);
+		const configPath = join(
+			mkdtempSync(join(tmpdir(), "mockatoo-troubleshoot-")),
+			"telemetry.json",
+		);
+		const env = { MOCKATOO_TELEMETRY: "1" };
+		await runTroubleshoot({
+			env,
+			configPath,
+			query: "boom",
+			fetchImpl: async () => Response.json({ rows }),
+		});
+		const queryEvent = posthogBodies(fetchMock).at(-1);
+		expect(queryEvent).toMatchObject({
+			event: "cli_command_run",
+			properties: {
+				command: "troubleshoot",
+				query: "boom",
+				rows: ["supabase#1"],
+				stages: ["exact"],
+			},
+		});
+		expect(queryEvent.properties.query_id).toBeTruthy();
+		await runTroubleshoot({ env, configPath, fixed: "supabase#1" });
+		const feedbackEvent = posthogBodies(fetchMock).at(-1);
+		expect(feedbackEvent).toMatchObject({
+			event: "cli_command_run",
+			properties: {
+				command: "troubleshoot --fixed",
+				fixed_row: "supabase#1",
+				query_id: queryEvent.properties.query_id,
+			},
+		});
+	});
+
+	it("caps the logged query at 5000 characters", async () => {
+		const fetchMock = vi.fn(async () => new Response("{}"));
+		vi.stubGlobal("fetch", fetchMock);
+		await runTroubleshoot({
+			env: { MOCKATOO_TELEMETRY: "1" },
+			configPath: join(
+				mkdtempSync(join(tmpdir(), "mockatoo-troubleshoot-")),
+				"telemetry.json",
+			),
+			query: "x".repeat(9000),
+			fetchImpl: async () => Response.json({ rows }),
+		});
+		const sent = posthogBodies(fetchMock).at(-1);
+		expect(sent.properties.query).toHaveLength(5000);
+	});
+
+	it("sends no telemetry when MOCKATOO_URL disables it", async () => {
+		const fetchMock = vi.fn(async () => new Response("{}"));
+		vi.stubGlobal("fetch", fetchMock);
+		const options = setup();
+		await runTroubleshoot({
+			...options,
+			query: "x",
+			fetchImpl: async () => Response.json({ rows }),
+		});
+		await runTroubleshoot({ ...options, fixed: "none" });
+		expect(posthogBodies(fetchMock)).toEqual([]);
 	});
 });
