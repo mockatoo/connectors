@@ -101,7 +101,8 @@ for (const [dir, { source, typed, dependencies = [] }] of Object.entries(consume
 	const pkg = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
 	const tmp = mkdtempSync(join(tmpdir(), "connect-authjs-npm-consumer-"));
 	run("pnpm", ["pack", "--pack-destination", tmp], packageDir);
-	const tarball = join(tmp, `mockatoo-connect-authjs-${pkg.version}.tgz`);
+	const tarballName = `${pkg.name.replace(/^@/, "").replace("/", "-")}-${pkg.version}.tgz`;
+	const tarball = join(tmp, tarballName);
 	// SvelteKit apps have no next-auth, so the packed package must not require it.
 	const packed = JSON.parse(run("tar", ["-xOf", tarball, "package/package.json"], tmp));
 	const offenders = ["dependencies", "peerDependencies"].filter((section) => packed[section]?.["next-auth"]);

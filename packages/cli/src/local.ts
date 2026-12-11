@@ -32,6 +32,12 @@ const escapeHtml = (value: string) =>
 	);
 const message = (feature: string, kind: string) =>
 	`${feature} isn't in the free local mock. Hosted Mockatoo supports it, free: ${hosted}?utm_source=mockatoo-local&utm_medium=${kind}`;
+const loggedKinds = new Set<string>();
+function logUpsell(kind: string, text: string): void {
+	if (loggedKinds.has(kind)) return;
+	loggedKinds.add(kind);
+	console.error(`[mockatoo local] ${text}`);
+}
 
 export function startLocalMock(
 	options: LocalMockOptions = {},
@@ -41,8 +47,11 @@ export function startLocalMock(
 		options.email ?? process.env.MOCKATOO_TEST_EMAIL ?? "test@example.com";
 	const codes = new Map<string, Code>();
 	const tokens = new Set<string>();
-	const loggedKinds = new Set<string>();
+	let activeRequests = 0;
+	let closePromise: Promise<void> | undefined;
+	let finishClose: (() => void) | undefined;
 	const server = createServer(async (request, response) => {
+		activeRequests++;
 		try {
 			await handle(request, response);
 		} catch (error) {
@@ -51,8 +60,23 @@ export function startLocalMock(
 				response,
 				`Bad request: ${escapeHtml(error instanceof Error ? error.message : String(error))}`,
 			);
+		} finally {
+			activeRequests--;
+			if (activeRequests === 0) {
+				finishClose?.();
+				finishClose = undefined;
+			}
 		}
 	});
+	const close = (): Promise<void> => {
+		if (closePromise) return closePromise;
+		closePromise = new Promise((resolve) => {
+			const finish = () => server.close(() => resolve());
+			if (activeRequests === 0) finish();
+			else finishClose = finish;
+		});
+		return closePromise;
+	};
 	const listen = new Promise<LocalMock>((resolve, reject) => {
 		const onError = (error: NodeJS.ErrnoException) => {
 			if (error.code === "EADDRINUSE")
@@ -68,11 +92,7 @@ export function startLocalMock(
 			server.off("error", onError);
 			const actual = (server.address() as import("node:net").AddressInfo).port;
 			const url = `http://127.0.0.1:${actual}`;
-			resolve({
-				url,
-				email,
-				close: () => new Promise<void>((done) => server.close(() => done())),
-			});
+			resolve({ url, email, close });
 		});
 	});
 	async function handle(
@@ -85,7 +105,7 @@ export function startLocalMock(
 		const form = new URLSearchParams(body);
 		const accept = request.headers.accept ?? "";
 		if (method === "GET" && parsed.pathname === "/github/login/oauth/authorize")
-			return login(response, parsed.search.slice(1));
+			return login(response, rawQuery(request.url ?? ""));
 		if (
 			method === "POST" &&
 			parsed.pathname === "/github/login/oauth/authorize"
@@ -94,12 +114,17 @@ export function startLocalMock(
 			const postedEmail = form.get("email") ?? "";
 			if (postedEmail.toLowerCase() === email.toLowerCase())
 				return consent(response, query, email);
-			if (postedEmail.includes("+"))
-				return login(response, query, message("Email tags (+…)", "tags"));
+			if (postedEmail.includes("+")) {
+				const text = message("Email tags (+…)", "tags");
+				logUpsell("tags", text);
+				return login(response, query, text);
+			}
+			const text = message("More than one test user", "users");
+			logUpsell("users", text);
 			return login(
 				response,
 				query,
-				`This free local mock has one user: ${email}. ${message("More than one test user", "users")}`,
+				`This free local mock has one user: ${email}. ${text}`,
 			);
 		}
 		if (
@@ -108,16 +133,12 @@ export function startLocalMock(
 		) {
 			const query = required(form, "query");
 			const decision = form.get("decision");
-			if (decision === "deny")
-				return unsupported(
-					response,
-					method,
-					parsed.pathname,
-					"Testing denied consent",
-					"deny",
-					accept,
-					200,
-				);
+			if (decision === "deny") {
+				const text = message("Testing denied consent", "deny");
+				logUpsell("deny", text);
+				html(response, `<p>${escapeHtml(text)}</p>`);
+				return;
+			}
 			if (decision !== "approve") throw new Error("decision is required");
 			const original = new URLSearchParams(query);
 			const code = randomBytes(18).toString("hex");
@@ -128,12 +149,11 @@ export function startLocalMock(
 				scope: original.get("scope") ?? "",
 				email,
 			});
-			const destination = new URL(redirectUri);
-			destination.searchParams.set("code", code);
 			const state = original.get("state");
-			if (state) destination.searchParams.set("state", state);
+			const separator = redirectUri.includes("?") ? "&" : "?";
+			const params = `code=${encodeURIComponent(code)}${state ? `&state=${encodeURIComponent(state)}` : ""}`;
 			response.statusCode = 302;
-			response.setHeader("Location", destination.toString());
+			response.setHeader("Location", `${redirectUri}${separator}${params}`);
 			response.end();
 			return;
 		}
@@ -141,13 +161,11 @@ export function startLocalMock(
 			method === "POST" &&
 			parsed.pathname === "/github/login/oauth/access_token"
 		) {
-			if (form.get("grant_type") === "refresh_token")
-				return tokenError(
-					response,
-					"unsupported_grant_type",
-					message("Token refresh", "refresh"),
-					accept,
-				);
+			if (form.get("grant_type") === "refresh_token") {
+				const text = message("Token refresh", "refresh");
+				logUpsell("refresh", text);
+				return tokenError(response, "unsupported_grant_type", text, accept);
+			}
 			const code = codes.get(form.get("code") ?? "");
 			if (!code || code.redirectUri !== form.get("redirect_uri"))
 				return tokenError(
@@ -213,11 +231,10 @@ export function startLocalMock(
 		request: IncomingMessage,
 		emails: boolean,
 	): void {
-		const token = (request.headers.authorization ?? "").replace(
-			/^Bearer\s+/,
-			"",
-		);
-		if (!tokens.has(token)) {
+		const token = (request.headers.authorization ?? "").match(
+			/^Bearer\s+(.+)$/,
+		)?.[1];
+		if (!token || !tokens.has(token)) {
 			response.statusCode = 401;
 			json(response, { message: "Bad credentials" });
 			return;
@@ -249,10 +266,7 @@ export function startLocalMock(
 		status: number,
 	): void {
 		const text = message(feature, kind);
-		if (!loggedKinds.has(kind)) {
-			loggedKinds.add(kind);
-			console.error(`[mockatoo local] ${text}`);
-		}
+		logUpsell(kind, text);
 		response.statusCode = status;
 		if (accept.includes("text/html"))
 			html(response, `<p>${escapeHtml(text)}</p>`);
@@ -261,6 +275,10 @@ export function startLocalMock(
 	return listen;
 }
 
+function rawQuery(target: string): string {
+	const index = target.indexOf("?");
+	return index < 0 ? "" : target.slice(index + 1);
+}
 function urlFor(server: ReturnType<typeof createServer>): string {
 	const address = server.address() as import("node:net").AddressInfo;
 	return `http://127.0.0.1:${address.port}`;

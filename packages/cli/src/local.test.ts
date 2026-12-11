@@ -1,23 +1,35 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { type LocalMock, startLocalMock } from "./local";
 
-let mock: LocalMock | undefined;
+let mocks: LocalMock[] = [];
 afterEach(async () => {
-	await mock?.close();
-	mock = undefined;
+	await Promise.all(mocks.map((mock) => mock.close()));
+	mocks = [];
 });
 const form = (values: Record<string, string>) => new URLSearchParams(values);
+const start = async (email = "test@example.com") => {
+	const mock = await startLocalMock({ port: 0, email });
+	mocks.push(mock);
+	return mock;
+};
+const footer = "Free local mock: GitHub sign-in, happy path only.";
 
 describe("startLocalMock", () => {
-	it("runs the GitHub login, consent, token and user happy path", async () => {
-		mock = await startLocalMock({ port: 0, email: "Test+ci@example.com" });
+	it("preserves raw query and redirect encoding through the GitHub happy path", async () => {
+		const mock = await start("Test+ci@example.com");
+		const redirectUri = "http://localhost:3000/cb?existing=a%3Dz%20y";
 		const query =
-			"client_id=x&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fcb&state=st%20123&scope=read%3Auser";
+			"client_id=x&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fcb%3Fexisting%3Da%253Dz%2520y&state=st%20123&scope=read%3Auser&name=O%27Reilly";
 		let response = await fetch(
 			`${mock.url}/github/login/oauth/authorize?${query}`,
 		);
 		expect(response.status).toBe(200);
-		expect(await response.text()).toContain('id="email"');
+		const loginHtml = await response.text();
+		expect(loginHtml).toContain('id="email"');
+		expect(loginHtml).toContain(
+			`name="query" value="${query.replaceAll("&", "&amp;")}"`,
+		);
+		expect(loginHtml).toContain(footer);
 		response = await fetch(`${mock.url}/github/login/oauth/authorize`, {
 			method: "POST",
 			body: form({ email: mock.email, query }),
@@ -29,38 +41,106 @@ describe("startLocalMock", () => {
 			body: form({ query, decision: "approve" }),
 		});
 		expect(response.status).toBe(302);
-		const locationHeader = response.headers.get("location");
-		expect(locationHeader).toBeTruthy();
-		const location = new URL(locationHeader ?? "");
+		const location = response.headers.get("location") ?? "";
+		expect(location).toMatch(
+			/^http:\/\/localhost:3000\/cb\?existing=a%3Dz%20y&code=[0-9a-f]+&state=st%20123$/,
+		);
+		const code = new URL(location).searchParams.get("code") ?? "";
 		response = await fetch(`${mock.url}/github/login/oauth/access_token`, {
 			method: "POST",
 			headers: { Accept: "application/json" },
-			body: form({
-				code: location.searchParams.get("code") ?? "",
-				redirect_uri: location.origin + location.pathname,
-			}),
+			body: form({ code, redirect_uri: redirectUri }),
 		});
 		const token = (await response.json()).access_token;
 		response = await fetch(`${mock.url}/github/api/v3/user`, {
 			headers: { Authorization: `Bearer ${token}` },
 		});
 		expect((await response.json()).email).toBe(mock.email);
+		response = await fetch(`${mock.url}/github/api/v3/user`, {
+			headers: { Authorization: token },
+		});
+		expect(response.status).toBe(401);
 	});
 
-	it("upsells unsupported paths and rejects bad tokens and codes", async () => {
-		mock = await startLocalMock({ port: 0 });
-		let response = await fetch(`${mock.url}/google/authorize`, {
-			headers: { Accept: "text/html" },
+	it("shows tagged and other-email upsells with the footer", async () => {
+		const mock = await start("test@example.com");
+		const query = "redirect_uri=http%3A%2F%2Flocalhost%2Fcb";
+		let response = await fetch(`${mock.url}/github/login/oauth/authorize`, {
+			method: "POST",
+			body: form({ query, email: "test+tag@example.com" }),
 		});
-		expect(response.status).toBe(404);
-		expect(await response.text()).toContain("GET /google/authorize");
-		response = await fetch(`${mock.url}/github/api/v3/user`);
-		expect(response.status).toBe(401);
+		let html = await response.text();
+		expect(html).toContain("Email tags (+…)");
+		expect(html).toContain("utm_medium=tags");
+		expect(html).toContain(footer);
+		response = await fetch(`${mock.url}/github/login/oauth/authorize`, {
+			method: "POST",
+			body: form({ query, email: "other@example.com" }),
+		});
+		html = await response.text();
+		expect(html).toContain(
+			"This free local mock has one user: test@example.com.",
+		);
+		expect(html).toContain("More than one test user");
+	});
+
+	it("renders deny as HTML and refresh errors in both formats", async () => {
+		const mock = await start();
+		const query = "redirect_uri=http%3A%2F%2Flocalhost%2Fcb&state=x";
+		let response = await fetch(`${mock.url}/github/login/oauth/consent`, {
+			method: "POST",
+			body: form({ query, decision: "deny" }),
+		});
+		expect(response.status).toBe(200);
+		expect(response.headers.get("content-type")).toContain("text/html");
+		expect(await response.text()).toContain("Testing denied consent");
 		response = await fetch(`${mock.url}/github/login/oauth/access_token`, {
 			method: "POST",
 			headers: { Accept: "application/json" },
-			body: form({ code: "bad", redirect_uri: "http://x" }),
+			body: form({ grant_type: "refresh_token" }),
 		});
-		expect((await response.json()).error).toBe("bad_verification_code");
+		expect((await response.json()).error_description).toContain(
+			"Token refresh",
+		);
+		response = await fetch(`${mock.url}/github/login/oauth/access_token`, {
+			method: "POST",
+			body: form({ grant_type: "refresh_token" }),
+		});
+		expect(response.headers.get("content-type")).toContain(
+			"application/x-www-form-urlencoded",
+		);
+		expect(await response.text()).toContain("unsupported_grant_type");
+	});
+
+	it("upsells unsupported paths and rejects bad tokens and codes", async () => {
+		const first = await start();
+		const second = await start();
+		const error = vi.spyOn(console, "error");
+		try {
+			let response = await fetch(`${first.url}/google/authorize-two`, {
+				headers: { Accept: "text/html" },
+			});
+			expect(response.status).toBe(404);
+			expect(await response.text()).toContain("GET /google/authorize-two");
+			response = await fetch(`${second.url}/google/authorize-two`, {
+				headers: { Accept: "text/html" },
+			});
+			expect(response.status).toBe(404);
+			expect(
+				error.mock.calls.filter(([value]) =>
+					String(value).includes("/google/authorize-two"),
+				),
+			).toHaveLength(1);
+			response = await fetch(`${first.url}/github/api/v3/user`);
+			expect(response.status).toBe(401);
+			response = await fetch(`${first.url}/github/login/oauth/access_token`, {
+				method: "POST",
+				headers: { Accept: "application/json" },
+				body: form({ code: "bad", redirect_uri: "http://x" }),
+			});
+			expect((await response.json()).error).toBe("bad_verification_code");
+		} finally {
+			error.mockRestore();
+		}
 	});
 });

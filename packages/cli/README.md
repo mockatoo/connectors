@@ -57,24 +57,33 @@ Production code must not use Mockatoo. Keep the connector behind a non-productio
 
 ## Free local mock for CI
 
-Run `npx mockatoo local` to start an offline GitHub OAuth mock, or call
-`startLocalMock()` in Playwright `globalSetup`. Set `MOCKATOO_URL` to the printed
-URL, `MOCKATOO_TEST_EMAIL` to the printed email, and
-`MOCKATOO_TEST_PASSWORD=local` (any value works) for your app and tests. The
-mock supports GitHub's happy path only; unsupported providers and error cases
-link to hosted Mockatoo.
+Start the offline GitHub mock and export its variables before Playwright starts
+its web server. A wrapper keeps the app process and tests on the same URL:
+
+```sh
+npx mockatoo local --port 4010 &
+MOCK_PID=$!
+trap 'kill "$MOCK_PID"' EXIT
+export MOCKATOO_URL=http://127.0.0.1:4010
+export MOCKATOO_TEST_EMAIL=test@example.com
+export MOCKATOO_TEST_PASSWORD=local
+npx playwright test
+```
+
+For an in-process setup, `startLocalMock()` can run in Playwright `globalSetup`,
+but start it from a separate launcher before invoking Playwright when the
+configured `webServer` needs the environment; `globalSetup` runs after that
+server starts. The library API is available for such a launcher:
 
 ```ts
-import { startLocalMock } from "@mockatoo/mockatoo";
-
-export default async function globalSetup() {
-  const mock = await startLocalMock({ port: 0 });
-  process.env.MOCKATOO_URL = mock.url;
-  process.env.MOCKATOO_TEST_EMAIL = mock.email;
-  process.env.MOCKATOO_TEST_PASSWORD = "local";
-  return async () => mock.close();
-}
+const mock = await startLocalMock({ port: 0 });
+process.env.MOCKATOO_URL = mock.url;
+process.env.MOCKATOO_TEST_EMAIL = mock.email;
+process.env.MOCKATOO_TEST_PASSWORD = "local";
 ```
+
+The mock supports GitHub's happy path only; unsupported providers and error cases
+link to hosted Mockatoo.
 
 ## Telemetry
 

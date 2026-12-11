@@ -387,29 +387,41 @@ async function main(argv: string[]): Promise<void> {
 		const parsedPort = rawPort === undefined ? undefined : Number(rawPort);
 		if (
 			rawPort !== undefined &&
-			(parsedPort === undefined ||
+			(rawPort.trim() === "" ||
+				parsedPort === undefined ||
 				!Number.isInteger(parsedPort) ||
 				parsedPort < 0 ||
 				parsedPort > 65535)
 		)
 			throw new CliError(`Invalid port "${rawPort}".`, "invalid_args");
-		const mock = await startLocalMock({
-			port: parsedPort,
-			email: values.email,
-		});
+		let mock: Awaited<ReturnType<typeof startLocalMock>>;
+		try {
+			mock = await startLocalMock({
+				port: parsedPort,
+				email: values.email,
+			});
+		} catch (error) {
+			if (error instanceof Error && error.message.startsWith("Port "))
+				throw new CliError(error.message, "invalid_args");
+			throw error;
+		}
 		console.log(`Mockatoo local mock (GitHub, happy path only) at ${mock.url}`);
 		console.log(
 			`Set MOCKATOO_URL=${mock.url}, MOCKATOO_TEST_EMAIL=${mock.email} and MOCKATOO_TEST_PASSWORD=local (any value works) for your app and tests.`,
 		);
 		let closing = false;
 		const close = async () => {
-			if (closing) return;
+			if (closing) {
+				process.exit(1);
+				return;
+			}
 			closing = true;
+			await new Promise<void>((resolve) => setTimeout(resolve, 25));
 			await mock.close();
 			process.exit(0);
 		};
-		process.once("SIGINT", close);
-		process.once("SIGTERM", close);
+		process.on("SIGINT", close);
+		process.on("SIGTERM", close);
 		return;
 	}
 	const skillFlag = parseSkillFlag({
