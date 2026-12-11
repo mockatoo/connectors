@@ -1,6 +1,6 @@
 {
 	"name": "@mockatoo/mockatoo",
-	"version": "0.3.1",
+	"version": "0.4.0",
 	"description": "Set up Mockatoo test sign-in in a project: install the connector and write test credentials.",
 	"private": false,
 	"license": "MIT",
@@ -18,6 +18,14 @@
 	"bin": {
 		"mockatoo": "dist/cli.mjs"
 	},
+	"types": "./dist/local.d.mts",
+	"exports": {
+		".": {
+			"types": "./dist/local.d.mts",
+			"import": "./dist/local.mjs",
+			"default": "./dist/local.mjs"
+		}
+	},
 	"files": [
 		"dist",
 		"README.md"
@@ -26,14 +34,14 @@
 		"node": ">=20"
 	},
 	"scripts": {
-		"build": "tsdown src/cli.ts --format esm",
+		"build": "tsdown src/cli.ts src/local.ts --format esm --dts",
 		"test": "vitest run",
 		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {
 		"@types/node": "^22.20.2",
 		"tsdown": "0.23.0",
-		"typescript": "^7.0.2",
+		"typescript": "^5.9.2",
 		"vitest": "^3.2.4"
 	}
 }
