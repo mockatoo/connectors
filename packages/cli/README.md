@@ -55,6 +55,22 @@ The CLI uses the hosted service automatically. For Mockatoo's own development, s
 
 Production code must not use Mockatoo. Keep the connector behind a non-production check.
 
+## Supabase
+
+`supabase init` registers Mockatoo's Google, Microsoft and Apple sign-in as custom
+OIDC providers on a Supabase project, reading the local stack's URL and secret key
+from `supabase status`:
+
+```sh
+npx -y @mockatoo/mockatoo@latest supabase init
+```
+
+`--providers google,microsoft` registers a subset (default: all three). For a hosted
+project, pass `--url https://<project-ref>.supabase.co` and a secret key via
+`--secret-key` or `SUPABASE_SECRET_KEY`. Never run it against a production project:
+the Mockatoo client secret is public. `supabase db reset` deletes custom providers,
+so rerun the command afterwards.
+
 ## Telemetry
 
 Anonymous CLI usage telemetry (`cli_command_run` with `command`, `framework`, `success`, `error_kind`, `cli_version`, `node_version`, `os`, `agent`, and a random install ID in `~/.config/mockatoo/telemetry.json`) is sent only after you confirm on `/cli` or opt in. It never includes emails, passwords, login codes, file paths, or `.env` contents.
