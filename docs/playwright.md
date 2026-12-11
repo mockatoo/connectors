@@ -2,7 +2,7 @@
 description: "Test Google, GitHub, Apple and other OAuth sign-in with Playwright: all 8 providers, a fresh user per test, edge-case tags and token refresh, locally and in CI."
 title: "Mock OAuth login in Playwright tests · Mockatoo"
 datePublished: 2026-11-05
-lastModified: 2026-12-10
+lastModified: 2026-12-11
 tested:
   better-auth-next: ["@playwright/test@1.64.1"]
   authjs-nuxt: ["@playwright/test@1.64.1"]

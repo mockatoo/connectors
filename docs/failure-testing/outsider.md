@@ -1,7 +1,7 @@
 ---
 description: "Test a Microsoft user outside your tenant: a single-tenant app refuses you+outsider@example.com with AADSTS50020, as for a user who isn't a member or guest."
 datePublished: 2026-11-20
-lastModified: 2026-11-26
+lastModified: 2026-12-11
 tested:
   better-auth-next: [better-auth@1.7.25, next@16.4.6, "@playwright/test@1.64.1"]
 ---

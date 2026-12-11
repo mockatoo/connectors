@@ -2,7 +2,7 @@
 description: "Sign in as many test users with one Mockatoo account by tagging its email, and use special tags to test edge cases such as unverified emails."
 title: "Email tags: many test users from one account · Mockatoo"
 datePublished: 2026-11-04
-lastModified: 2026-11-24
+lastModified: 2026-12-11
 ---
 
 # Email tags
