@@ -2,7 +2,7 @@
 description: "Test Google, GitHub, Apple and other OAuth sign-in in Next.js with Mockatoo: Auth.js or Better Auth pointed at the mock, Playwright tests and CI."
 title: "Test Next.js OAuth login: Auth.js, Better Auth · Mockatoo"
 datePublished: 2026-11-21
-lastModified: 2026-12-10
+lastModified: 2026-12-11
 tested:
   authjs-next: [next-auth@5.0.0-beta.32, next@16.4.6, "@playwright/test@1.64.1"]
   better-auth-next: [better-auth@1.7.25, next@16.4.6, "@playwright/test@1.64.1"]

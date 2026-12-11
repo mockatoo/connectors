@@ -1,7 +1,7 @@
 ---
 description: "Test your OAuth callback when the token endpoint is down: you+down@example.com makes the code exchange return 503 Service Unavailable for every provider."
 datePublished: 2026-11-20
-lastModified: 2026-11-26
+lastModified: 2026-12-11
 tested:
   better-auth-next: [better-auth@1.7.25, next@16.4.6, "@playwright/test@1.64.1"]
 ---

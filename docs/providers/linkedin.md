@@ -2,7 +2,7 @@
 description: "Test Sign In with LinkedIn in CI: Mockatoo mocks LinkedIn's OpenID Connect flow, ID tokens, discovery and the /v2/userinfo endpoint."
 title: "Mock LinkedIn sign-in for tests and CI · Mockatoo"
 datePublished: 2026-10-16
-lastModified: 2026-11-30
+lastModified: 2026-12-11
 tested:
   better-auth-next: [better-auth@1.7.25, "@mockatoo/connect-better-auth@0.3.0"]
   authjs-next: [next-auth@5.0.0-beta.32, "@mockatoo/connect-authjs@0.3.0"]

@@ -17,10 +17,9 @@ export type RunResult = {
 	error?: NodeJS.ErrnoException;
 };
 
-export type Spawn = (command: string, args: string[]) => RunResult;
-
-const spawnCommand: Spawn = (command, args) => {
-	const result = spawnSync(command, args, {
+/** Runs `supabase status -o json` in the current directory. */
+export function runSupabaseStatus(): RunResult {
+	const result = spawnSync("supabase", ["status", "-o", "json"], {
 		encoding: "utf8",
 		shell: process.platform === "win32",
 	});
@@ -30,21 +29,6 @@ const spawnCommand: Spawn = (command, args) => {
 		stderr: result.stderr,
 		...(result.error ? { error: result.error } : {}),
 	};
-};
-
-/** ENOENT without a shell; exit 9009 is cmd.exe's "is not recognized" on Windows. */
-const commandMissing = (result: RunResult): boolean =>
-	result.error?.code === "ENOENT" || result.status === 9009;
-
-/**
- * Runs `supabase status -o json` in the current directory, falling back to
- * `npx --yes supabase` when no `supabase` program is on PATH.
- */
-export function runSupabaseStatus(spawn: Spawn = spawnCommand): RunResult {
-	const args = ["status", "-o", "json"];
-	const result = spawn("supabase", args);
-	if (!commandMissing(result)) return result;
-	return spawn("npx", ["--yes", "supabase", ...args]);
 }
 
 type ProviderBody = {
@@ -127,9 +111,9 @@ export function readLocalStack(run: () => RunResult): LocalStack {
 			"supabase_not_running",
 		);
 	const result = run();
-	if (commandMissing(result))
+	if (result.error?.code === "ENOENT")
 		throw new CliError(
-			"Could not run the Supabase CLI (`supabase`, or `npx supabase` as a fallback). Install it, or run this through your package manager, e.g. `pnpm exec mockatoo supabase init`.",
+			"Could not run the Supabase CLI (supabase). Install it, or run this through your package manager, e.g. `pnpm exec mockatoo supabase init`.",
 			"supabase_cli_missing",
 		);
 	if (result.status !== 0) throw notRunning();

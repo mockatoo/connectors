@@ -45,8 +45,7 @@ Your session handling, RLS policies and redirect URLs don't change. Only the
 
 - **Docker and the [Supabase CLI](https://supabase.com/docs/guides/local-development)**
   for the local stack. The example installs the CLI as the `supabase` dev
-  dependency; without one on your `PATH`, `mockatoo supabase init` runs
-  `npx supabase`. A hosted project you don't use in production also works; see
+  dependency. A hosted project you don't use in production also works; see
   [Add the providers to a hosted project](#add-the-providers-to-a-hosted-project).
 - **A Mockatoo test account.** Sign up at
   [app.mockatoo.globalunderdog.com](https://app.mockatoo.globalunderdog.com),
@@ -379,7 +378,7 @@ has the exact request bodies.
 | Symptom | Fix |
 | --- | --- |
 | ``No running local Supabase stack found. Start it with `supabase start`, or pass --url and --secret-key for a hosted project.`` | Start the stack, and run the command from the folder that holds `supabase/` |
-| ``Could not run the Supabase CLI (`supabase`, or `npx supabase` as a fallback). Install it, or run this through your package manager, e.g. `pnpm exec mockatoo supabase init`.`` | Neither `supabase` nor `npx` is on your `PATH`. Install Node.js or the Supabase CLI, or run the command from a `package.json` script, as the example does |
+| ``Could not run the Supabase CLI (supabase). Install it, or run this through your package manager, e.g. `pnpm exec mockatoo supabase init`.`` | The `supabase` binary isn't on your `PATH`. Run the command from a `package.json` script, as the example does |
 | `custom:mockatoo-google failed: HTTP 400: OIDC discovery from "…" failed: …` | The Auth container couldn't fetch the mock's discovery document. Check outbound HTTPS to `app.mockatoo.globalunderdog.com` |
 | `OIDC discovery from "…" failed: oidc: issuer mismatch, expected "…" got "…"` when creating a provider by hand | Use the issuer exactly as in [the table](#create-the-providers-by-hand), with no trailing slash, and a tenant ID for Microsoft |
 | `custom:mockatoo-apple failed: HTTP 400: Maximum number of custom OAuth/OIDC providers reached` | The project has reached its [custom provider limit](https://github.com/supabase/auth/blob/825170ff1a020491467a94d1d7d22f62080b3f6d/internal/api/custom_oauth_admin.go#L195-L206). Delete an unused one, or register fewer with `--providers` |
