@@ -17,7 +17,7 @@ Supabase Auth can't point its built-in providers at another server, but it
 accepts [custom OAuth/OIDC providers](https://supabase.com/docs/guides/auth/custom-oauth-providers)
 (docs checked 2026-12-10). `mockatoo supabase init` registers each Mockatoo
 mock as one, and your app signs in through it with a different `provider`
-string. No connector package is needed: Supabase reads the mock's endpoints
+string. No connector package is needed in your app: Supabase reads the mock's endpoints
 from its discovery document.
 
 **Example on GitHub:** [`mockatoo/examples/supabase-next`](https://github.com/mockatoo/examples/tree/main/supabase-next):
@@ -66,9 +66,9 @@ your app's env file. `--providers google,microsoft` registers a subset. The
 [`@mockatoo/mockatoo` README](https://github.com/mockatoo/connectors/tree/main/packages/cli#supabase)
 lists its options.
 
-The example's [workflow](https://github.com/mockatoo/examples/blob/main/.github/workflows/supabase-next.yml)
-runs the command on every CI run. It installs `@mockatoo/mockatoo` as a dev
-dependency and runs the command right after the stack starts
+The example installs `@mockatoo/mockatoo` as a dev dependency and runs the
+command right after the stack starts, locally and in its
+[workflow](https://github.com/mockatoo/examples/blob/main/.github/workflows/supabase-next.yml)
 ([`package.json`](https://github.com/mockatoo/examples/blob/main/supabase-next/package.json)):
 
 ```json
@@ -313,7 +313,7 @@ needs no Supabase setup step:
 
 ## Add the providers to a hosted project
 
-**Never run this against a production project.** It isn't tested in CI;
+Never run this against a **production project**. It isn't tested in CI;
 the example runs only on the local stack. Pass the project's API URL and a
 [secret key](https://supabase.com/docs/guides/api/api-keys):
 
@@ -342,11 +342,10 @@ Mockatoo account they control. Add them only to development, staging and
 local projects, and keep `google`, `azure` and `apple` (or your real
 providers) in production code.
 
-## What the command registers
+## Create the providers by hand
 
-You only need this to create the providers some other way, such as in the
-Dashboard. The Supabase CLI has no `config.toml` setting for custom
-providers: its [provider schema](https://github.com/supabase/cli/blob/24b49f242c9fbf3a268f0b47cc15de8278f225b5/packages/config/src/core/lib/cli-config/auth/providers.ts)
+You only need this to create the providers without the command. The
+Supabase CLI has no `config.toml` setting for custom providers: its [provider schema](https://github.com/supabase/cli/blob/24b49f242c9fbf3a268f0b47cc15de8278f225b5/packages/config/src/core/lib/cli-config/auth/providers.ts)
 lists only the built-in ones. So the command posts each provider to the Auth
 admin API, `POST /auth/v1/admin/custom-providers`, which the
 [self-hosted guide](https://supabase.com/docs/guides/self-hosting/self-hosted-custom-oauth-providers)
@@ -380,11 +379,12 @@ has the exact request bodies.
 | --- | --- |
 | ``No running local Supabase stack found. Start it with `supabase start`, or pass --url and --secret-key for a hosted project.`` | Start the stack, and run the command from the folder that holds `supabase/` |
 | ``Could not run the Supabase CLI (supabase). Install it, or run this through your package manager, e.g. `pnpm exec mockatoo supabase init`.`` | The `supabase` binary isn't on your `PATH`. Run the command from a `package.json` script, as the example does |
-| `custom:mockatoo-google failed: HTTP 400: OIDC discovery from "…" failed: …` | The Auth container couldn't fetch or match the mock's discovery document. Check outbound HTTPS to `app.mockatoo.globalunderdog.com`; if you created the provider by hand, use the issuer exactly as in [the table](#what-the-command-registers) |
+| `custom:mockatoo-google failed: HTTP 400: OIDC discovery from "…" failed: …` | The Auth container couldn't fetch the mock's discovery document. Check outbound HTTPS to `app.mockatoo.globalunderdog.com` |
+| `OIDC discovery from "…" failed: oidc: issuer mismatch, expected "…" got "…"` when creating a provider by hand | Use the issuer exactly as in [the table](#create-the-providers-by-hand), with no trailing slash, and a tenant ID for Microsoft |
 | `custom:mockatoo-apple failed: HTTP 400: Maximum number of custom OAuth/OIDC providers reached` | The project has reached its [custom provider limit](https://github.com/supabase/auth/blob/825170ff1a020491467a94d1d7d22f62080b3f6d/internal/api/custom_oauth_admin.go#L195-L206). Delete an unused one, or register fewer with `--providers` |
 | `Unsupported provider: custom provider custom:… not found` on sign-in | The provider string in your app doesn't match the identifier, or `supabase db reset` removed the provider. Run `pnpm supabase:providers` |
 | `Unsupported provider: provider is not enabled` on sign-in | Your app asked for a built-in provider such as `google`. Check the mock switch; the example needs `MOCKATOO_FORCE=true` in `.env` for production builds |
-| `invalid_request: response_mode must be form_post when name or email scope is requested.` on the Apple page | The Apple provider was created without `form_post`. Delete it and rerun the command |
+| `invalid_request: response_mode must be form_post when name or email scope is requested.` on the Apple page | The Apple provider was created without `form_post`. Delete it with `DELETE /auth/v1/admin/custom-providers/custom:mockatoo-apple` and rerun the command |
 | Supabase redirects to the Site URL instead of `redirectTo` | Add the `redirectTo` URL to the project's redirect URLs |
 | Login fails after a password change | Copy the new password from the dashboard into `.env.local` and your secrets |
 
