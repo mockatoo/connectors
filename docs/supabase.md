@@ -1,5 +1,5 @@
 ---
-description: "Test Supabase signInWithOAuth with Google, Microsoft and Apple in E2E tests and CI: Mockatoo as custom OIDC providers on the local Supabase stack."
+description: "Test Supabase signInWithOAuth with Google, Microsoft and Apple in E2E tests and CI: one command adds Mockatoo as custom OIDC providers on the local stack."
 title: "Test Supabase OAuth login with a custom provider · Mockatoo"
 datePublished: 2026-12-10
 lastModified: 2026-12-11
@@ -15,9 +15,10 @@ Mockatoo as Supabase custom OIDC providers.
 
 Supabase Auth can't point its built-in providers at another server, but it
 accepts [custom OAuth/OIDC providers](https://supabase.com/docs/guides/auth/custom-oauth-providers)
-(docs checked 2026-12-10). Register each Mockatoo mock as one, and your app
-signs in through it with a different `provider` string. No connector package
-is needed: Supabase reads the mock's endpoints from its discovery document.
+(docs checked 2026-12-10). `mockatoo supabase init` registers each Mockatoo
+mock as one, and your app signs in through it with a different `provider`
+string. No connector package is needed: Supabase reads the mock's endpoints
+from its discovery document.
 
 **Example on GitHub:** [`mockatoo/examples/supabase-next`](https://github.com/mockatoo/examples/tree/main/supabase-next):
 Next.js App Router, `@supabase/ssr`, the local Supabase stack, and a
@@ -65,11 +66,10 @@ your app's env file. `--providers google,microsoft` registers a subset. The
 [`@mockatoo/mockatoo` README](https://github.com/mockatoo/connectors/tree/main/packages/cli#supabase)
 lists its options.
 
-The example installs `@mockatoo/mockatoo` as a dev dependency and runs the
-command right after the stack starts
-([`package.json`](https://github.com/mockatoo/examples/blob/main/supabase-next/package.json)),
-so its [workflow](https://github.com/mockatoo/examples/blob/main/.github/workflows/supabase-next.yml)
-runs it on every CI run:
+The example's [workflow](https://github.com/mockatoo/examples/blob/main/.github/workflows/supabase-next.yml)
+runs the command on every CI run. It installs `@mockatoo/mockatoo` as a dev
+dependency and runs the command right after the stack starts
+([`package.json`](https://github.com/mockatoo/examples/blob/main/supabase-next/package.json)):
 
 ```json
 "supabase:providers": "mockatoo supabase init",
