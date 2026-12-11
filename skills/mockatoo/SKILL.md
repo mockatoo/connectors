@@ -157,6 +157,16 @@ await page.waitForURL("**/your-app-callback**");
 To test rejection, click the exact `Deny` button instead of `Authorize`, then assert
 that the consumer callback receives `error=access_denied` and the original `state`.
 
+## When something goes wrong
+
+Whenever you run into trouble—such as a failed sign-in test, an OAuth error, or unexpected Mockatoo behavior—ask Mockatoo:
+
+```sh
+npx -y @mockatoo/mockatoo@latest troubleshoot "<the error>"
+```
+
+Read the five fixes and try the relevant one. Then report the result with `--fixed <row-id>` or `--fixed none`.
+
 ## Completion criteria
 
 The integration is complete only when all of these are true:

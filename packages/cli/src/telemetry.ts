@@ -111,11 +111,21 @@ export function resolveTelemetryStatus(options?: {
 
 export async function sendTelemetryEvent(
 	event: {
-		command: "init" | "login" | "supabase init";
+		command:
+			| "init"
+			| "login"
+			| "supabase init"
+			| "troubleshoot"
+			| "troubleshoot --fixed";
 		framework?: string;
 		success: boolean;
 		errorKind?: string;
 		cliVersion: string;
+		query?: string;
+		rows?: string[];
+		stages?: string[];
+		queryId?: string;
+		fixedRow?: string;
 	},
 	options?: {
 		env?: NodeJS.ProcessEnv;
@@ -136,7 +146,7 @@ export async function sendTelemetryEvent(
 	if (!status.enabled) return false;
 
 	const agent = detectAgent(env);
-	const properties: Record<string, string | boolean> = {
+	const properties: Record<string, string | boolean | string[]> = {
 		command: event.command,
 		success: event.success,
 		cli_version: event.cliVersion,
@@ -145,6 +155,11 @@ export async function sendTelemetryEvent(
 		...(event.framework ? { framework: event.framework } : {}),
 		...(event.errorKind ? { error_kind: event.errorKind } : {}),
 		...(agent ? { agent } : {}),
+		...(event.query !== undefined ? { query: event.query } : {}),
+		...(event.rows ? { rows: event.rows } : {}),
+		...(event.stages ? { stages: event.stages } : {}),
+		...(event.queryId ? { query_id: event.queryId } : {}),
+		...(event.fixedRow ? { fixed_row: event.fixedRow } : {}),
 	};
 
 	try {

@@ -24,6 +24,7 @@ import {
 	sendTelemetryEvent,
 	writeTelemetryConfig,
 } from "./telemetry";
+import { runTroubleshoot } from "./troubleshoot";
 
 const ORIGIN = (
 	process.env.MOCKATOO_URL ?? "https://app.mockatoo.globalunderdog.com"
@@ -64,6 +65,10 @@ const USAGE = `Usage:
       Register Mockatoo's Google, Microsoft and Apple as Supabase Auth custom OIDC providers. Rerun after supabase db reset.
   mockatoo telemetry <status|enable|disable>
       Show or update anonymous CLI usage telemetry preference.
+  mockatoo troubleshoot "<error>" [--json]
+      Find fixes for an error; query text may also be piped on stdin.
+  mockatoo troubleshoot --fixed <page>#<number>|none
+      Report whether a previously shown fix worked.
 
 Options:
   -e, --env-file  env file to write (default ${DEFAULT_ENV_FILE})
@@ -71,7 +76,8 @@ Options:
 Environment variables:
   MOCKATOO_TELEMETRY=1           enable anonymous CLI telemetry
   MOCKATOO_TELEMETRY_DISABLED=1  disable anonymous CLI telemetry
-  DO_NOT_TRACK=1                 disable anonymous CLI telemetry`;
+  DO_NOT_TRACK=1                 disable anonymous CLI telemetry
+  MOCKATOO_TROUBLESHOOT_URL       override the troubleshoot API URL`;
 
 const SUPABASE_USAGE = `Usage: mockatoo supabase init [--providers google,microsoft,apple] [--url <api-url> --secret-key <key>]
 
@@ -379,6 +385,8 @@ async function main(argv: string[]): Promise<void> {
 			url: { type: "string" },
 			"secret-key": { type: "string" },
 			providers: { type: "string" },
+			fixed: { type: "string" },
+			json: { type: "boolean" },
 		},
 	});
 	const [command, arg] = positionals;
@@ -452,6 +460,16 @@ async function main(argv: string[]): Promise<void> {
 		telemetry(arg);
 		return;
 	}
+	if (command === "troubleshoot") {
+		await runTroubleshoot({
+			query: positionals.slice(1).join(" ") || undefined,
+			fixed: values.fixed,
+			json: values.json,
+			isTTY: process.stdin.isTTY,
+			cliVersion: CLI_VERSION,
+		});
+		return;
+	}
 	const skillFlag = parseSkillFlag({
 		install: values["install-skill"],
 		skip: values["no-install-skill"],
@@ -496,5 +514,5 @@ async function main(argv: string[]): Promise<void> {
 
 main(process.argv.slice(2)).catch((error: unknown) => {
 	console.error(error instanceof CliError ? error.message : error);
-	process.exit(1);
+	process.exit(error instanceof CliError ? error.exitCode : 1);
 });

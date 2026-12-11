@@ -71,6 +71,18 @@ project, pass `--url https://<project-ref>.supabase.co` and a secret key via
 the Mockatoo client secret is public. `supabase db reset` deletes custom providers,
 so rerun the command afterwards.
 
+## Troubleshooting
+
+Find documented fixes for a pasted error, or pipe it on stdin:
+
+```sh
+npx -y @mockatoo/mockatoo@latest troubleshoot "<error>"
+```
+
+Use `--json` for machine-readable output and report the result with
+`mockatoo troubleshoot --fixed <page>#<number>` or `--fixed none`. Set
+`MOCKATOO_TROUBLESHOOT_URL` to override the API endpoint during development.
+
 ## Telemetry
 
 Anonymous CLI usage telemetry (`cli_command_run` with `command`, `framework`, `success`, `error_kind`, `cli_version`, `node_version`, `os`, `agent`, and a random install ID in `~/.config/mockatoo/telemetry.json`) is sent only after you confirm on `/cli` or opt in. It never includes emails, passwords, login codes, file paths, or `.env` contents.

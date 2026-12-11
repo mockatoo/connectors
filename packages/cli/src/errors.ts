@@ -17,6 +17,7 @@ export class CliError extends Error {
 	constructor(
 		message: string,
 		readonly errorKind: ErrorKind,
+		readonly exitCode = 1,
 	) {
 		super(message);
 	}
