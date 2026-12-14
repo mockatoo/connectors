@@ -159,10 +159,13 @@ that the consumer callback receives `error=access_denied` and the original `stat
 
 ## When something goes wrong
 
-Whenever you run into trouble—such as a failed sign-in test, an OAuth error, or unexpected Mockatoo behavior—ask Mockatoo:
+Whenever you run into trouble—such as a failed sign-in test, an OAuth error, or unexpected Mockatoo behavior—you can ask Mockatoo. The command sends the text you give it to Mockatoo's API, so:
+
+1. Cut the text down to the error message itself. Remove tokens, authorization codes, client secrets, cookies, passwords, email addresses, internal hostnames and URLs, file paths and stack traces.
+2. Show the user the exact text and ask before sending it. If they say no, skip this step.
 
 ```sh
-npx -y @mockatoo/mockatoo@latest troubleshoot "<the error>"
+npx -y @mockatoo/mockatoo@latest troubleshoot "<the cleaned error>"
 ```
 
 Read the five fixes and try the relevant one. Then report the result with `--fixed <row-id>` or `--fixed none`.
