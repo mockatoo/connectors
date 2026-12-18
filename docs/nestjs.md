@@ -261,14 +261,16 @@ More in [Run in CI](ci.md).
 
 ## Troubleshooting
 
+Symptoms that every stack shares — the real provider's login page opening,
+test credentials missing from the environment, a sign-in failing after a
+password change — live in the [Playwright guide](playwright.md). The ones
+specific to this setup:
+
 | Symptom | Fix |
 | --- | --- |
-| The real provider's login page opens | The mock is off: `NODE_ENV` is `production`. Unset it, or set `MOCKATOO_FORCE=true` to force the mock even in a production build |
-| `Configure a provider or set MOCKATOO_FORCE=true.` on startup | Same cause: with the mock off, the app expects the real credentials |
+| `Configure a provider or set MOCKATOO_FORCE=true.` on startup | The mock is off: `NODE_ENV` is `production`. Unset it, or set `MOCKATOO_FORCE=true` to force the mock even in a production build |
 | `Set SESSION_SECRET to a random secret of at least 32 characters.` | Add a random secret of at least 32 characters to `.env.local` |
-| `Set MOCKATOO_TEST_EMAIL and MOCKATOO_TEST_PASSWORD in .env.local or the environment.` | Copy the test account's email and password from the dashboard |
-| Sign-in ends on `/?error=sign-in` | Authorization was declined or the callback failed. For Apple, keep the stateless state store and the `POST` callback ([above](#handle-provider-differences)) |
-| Login fails after a password change | Copy the new password from the dashboard into `.env.local` and your secrets |
+| Passport ends the sign-in on `/?error=sign-in` | Authorization was declined or the callback failed. For Apple, keep the stateless state store and the `POST` callback ([above](#handle-provider-differences)) |
 
 ## Next steps
 
