@@ -2,7 +2,7 @@
 description: "Mockatoo is a hosted OAuth provider for testing Google, GitHub, Apple and other social sign-in in CI, E2E tests and coding agents, with no bot checks."
 title: "Mockatoo docs: mock OAuth sign-in for tests and CI"
 datePublished: 2026-10-16
-lastModified: 2026-12-18
+lastModified: 2026-12-19
 ---
 
 # Mockatoo
@@ -19,6 +19,7 @@ Use Mockatoo only outside production. Select its connector behind a non-producti
 - [Selenium](selenium.md): Sign in with Selenium WebDriver, restore sessions, and test all eight providers and edge-case tags
 - [Spring Boot](spring-boot.md): Point Spring Security's OAuth2 client at the mock with a Spring profile, no connector needed
 - [NestJS](nestjs.md): Point Passport's OpenID Connect and OAuth2 strategies at the mock with one switch, no connector needed
+- [Phoenix](phoenix.md): Point Ueberauth's Google, GitHub, Apple and Facebook strategies at the mock with small wrappers, no connector needed
 - [Flask](flask.md): Point Authlib's Flask clients at the mock with one switch, no connector needed
 - [Laravel](laravel.md): Point Laravel Socialite's drivers at the mock with one switch, no connector needed
 - [Django](django.md): Point django-allauth's providers at the mock with small subclasses, no connector needed

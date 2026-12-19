@@ -2,7 +2,7 @@
 description: "Test Google, GitHub, Apple and other OAuth sign-in in Laravel with Mockatoo: Socialite drivers pointed at the mock, Playwright tests and CI."
 title: "Test Laravel Socialite OAuth login · Mockatoo"
 datePublished: 2026-11-19
-lastModified: 2026-12-11
+lastModified: 2026-12-19
 ---
 
 # Laravel
@@ -304,7 +304,7 @@ More in [Run in CI](ci.md).
 
 ## Next steps
 
-- [All examples](https://github.com/mockatoo/examples): Laravel, Flask, Spring Boot, Auth.js, Better Auth, SvelteKit, Nuxt, Hono and NestJS
+- [All examples](https://github.com/mockatoo/examples): Laravel, Flask, Spring Boot, Auth.js, Better Auth, SvelteKit, Nuxt, Hono, NestJS and Phoenix
 - [Playwright](playwright.md) · [Email tags](email-tags.md) · [Account flow](account-flow.md) · [Run in CI](ci.md)
 - [Let your coding agent sign in](https://mockatoo.globalunderdog.com/learn/coding-agent-sign-in): have Claude Code, Codex or Cursor set up sign-in and verify it with a passing test
 - [OAuth on localhost, previews and CI](https://mockatoo.globalunderdog.com/learn/oauth-localhost-preview-ci): why each new URL needs a registered redirect URI, and how to sign in without one

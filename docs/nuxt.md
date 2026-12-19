@@ -2,7 +2,7 @@
 description: "Test Google, GitHub, Apple and other OAuth sign-in in Nuxt with Mockatoo: NuxtAuth, Auth.js or nuxt-auth-utils pointed at the mock, Playwright tests and CI."
 title: "Test Nuxt OAuth login: NuxtAuth, Auth.js · Mockatoo"
 datePublished: 2026-11-20
-lastModified: 2026-12-11
+lastModified: 2026-12-19
 tested:
   authjs-nuxt: [nuxt@3.21.11, "@auth/core@0.41.3", next-auth@5.0.0-beta.32, "@mockatoo/connect-authjs@0.2.0", "@playwright/test@1.64.1"]
   nuxt-auth-utils-nuxt: [nuxt@4.6.4, nuxt-auth-utils@0.6.2, "@playwright/test@1.64.1"]
@@ -508,7 +508,7 @@ follow the same pattern (using `NUXT_APP_SECRET` for nuxt-auth-utils). More in
 
 ## Next steps
 
-- [All examples](https://github.com/mockatoo/examples): Auth.js, Better Auth, nuxt-auth-utils, SvelteKit, Nuxt, Hono, Django, Flask, Laravel, Spring Boot and NestJS
+- [All examples](https://github.com/mockatoo/examples): Auth.js, Better Auth, nuxt-auth-utils, SvelteKit, Nuxt, Hono, Django, Flask, Laravel, Spring Boot, NestJS and Phoenix
 - [Playwright](playwright.md) · [SvelteKit](sveltekit.md) · [Email tags](email-tags.md) · [Account flow](account-flow.md) · [Run in CI](ci.md)
 - [Let your coding agent sign in](https://mockatoo.globalunderdog.com/learn/coding-agent-sign-in): have Claude Code, Codex or Cursor set up sign-in and verify it with a passing test
 - [OAuth on localhost, previews and CI](https://mockatoo.globalunderdog.com/learn/oauth-localhost-preview-ci): why each new URL needs a registered redirect URI, and how to sign in without one

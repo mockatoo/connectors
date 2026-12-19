@@ -2,7 +2,7 @@
 description: "Test Google, GitHub, Apple and other OAuth sign-in in SvelteKit with Mockatoo: Better Auth or Auth.js on the mock in dev, Playwright tests and CI."
 title: "Test SvelteKit OAuth login: Better Auth, Auth.js · Mockatoo"
 datePublished: 2026-11-21
-lastModified: 2026-12-11
+lastModified: 2026-12-19
 tested:
   better-auth-sveltekit: [better-auth@1.7.25, "@mockatoo/connect-better-auth@0.3.0", "@sveltejs/kit@3.2.0", "@playwright/test@1.64.1"]
   authjs-sveltekit: ["@auth/core@0.41.3", "@mockatoo/connect-authjs@0.2.1", "@sveltejs/kit@3.2.0", "@playwright/test@1.64.1"]
@@ -434,7 +434,7 @@ More in [Run in CI](ci.md).
 
 ## Next steps
 
-- [All examples](https://github.com/mockatoo/examples): Auth.js, Better Auth, SvelteKit, Nuxt, Hono, Django, Flask, Laravel, Spring Boot and NestJS
+- [All examples](https://github.com/mockatoo/examples): Auth.js, Better Auth, SvelteKit, Nuxt, Hono, Django, Flask, Laravel, Spring Boot, NestJS and Phoenix
 - [`@mockatoo/sv`](https://github.com/mockatoo/sv) · [Playwright](playwright.md) · [Nuxt](nuxt.md) · [Run in CI](ci.md) · [Email tags](email-tags.md) · [Account flow](account-flow.md) · [Apple](providers/apple.md)
 - [OAuth failure testing](https://mockatoo.globalunderdog.com/learn/oauth-failure-testing): test what your app does when sign-in fails
 - [Let your coding agent sign in](https://mockatoo.globalunderdog.com/learn/coding-agent-sign-in): have Claude Code, Codex or Cursor set up sign-in and verify it with a passing test

@@ -2,7 +2,7 @@
 description: "Test Google, GitHub, Apple and other OAuth sign-in in NestJS with Mockatoo: Passport's OIDC and OAuth2 strategies on the mock, Playwright tests and CI."
 title: "Test NestJS OAuth login with Passport · Mockatoo"
 datePublished: 2026-12-18
-lastModified: 2026-12-18
+lastModified: 2026-12-19
 tested:
   nestjs-passport: ["@nestjs/core@12.7.3", "@nestjs/passport@12.0.2", passport@0.7.0, passport-openidconnect@0.1.2, passport-oauth2@1.8.0, "@playwright/test@1.66.1"]
 ---
@@ -274,7 +274,7 @@ specific to this setup:
 
 ## Next steps
 
-- [All examples](https://github.com/mockatoo/examples): NestJS, Spring Boot, Flask, Laravel, Django, Auth.js, Better Auth, SvelteKit, Nuxt and Hono
+- [All examples](https://github.com/mockatoo/examples): NestJS, Spring Boot, Flask, Laravel, Django, Auth.js, Better Auth, SvelteKit, Nuxt, Hono and Phoenix
 - [Playwright](playwright.md) · [Email tags](email-tags.md) · [Account flow](account-flow.md) · [Run in CI](ci.md)
 - [Let your coding agent sign in](https://mockatoo.globalunderdog.com/learn/coding-agent-sign-in): have Claude Code, Codex or Cursor set up sign-in and verify it with a passing test
 - [OAuth on localhost, previews and CI](https://mockatoo.globalunderdog.com/learn/oauth-localhost-preview-ci): why each new URL needs a registered redirect URI, and how to sign in without one

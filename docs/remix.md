@@ -2,7 +2,7 @@
 description: "Test Google, GitHub, Apple and other OAuth sign-in in Remix with Mockatoo: Auth.js in a resource route, Playwright tests and CI."
 title: "Test OAuth login in Remix with Auth.js · Mockatoo"
 datePublished: 2026-11-21
-lastModified: 2026-12-11
+lastModified: 2026-12-19
 tested:
   authjs-remix: ["@remix-run/node@2.17.5", "@auth/core@0.41.3", "@mockatoo/connect-authjs@0.2.1", "@playwright/test@1.64.1"]
 ---
@@ -322,7 +322,7 @@ More in [Run in CI](ci.md).
 
 ## Next steps
 
-- [All examples](https://github.com/mockatoo/examples): Auth.js, Better Auth, SvelteKit, Nuxt, Remix, Hono, Django, Flask, Laravel, Spring Boot and NestJS
+- [All examples](https://github.com/mockatoo/examples): Auth.js, Better Auth, SvelteKit, Nuxt, Remix, Hono, Django, Flask, Laravel, Spring Boot, NestJS and Phoenix
 - [Playwright](playwright.md) · [Nuxt](nuxt.md) · [Email tags](email-tags.md) · [Account flow](account-flow.md) · [Run in CI](ci.md)
 - [Let your coding agent sign in](https://mockatoo.globalunderdog.com/learn/coding-agent-sign-in): have Claude Code, Codex or Cursor set up sign-in and verify it with a passing test
 - [OAuth on localhost, previews and CI](https://mockatoo.globalunderdog.com/learn/oauth-localhost-preview-ci): why each new URL needs a registered redirect URI, and how to sign in without one

@@ -2,7 +2,7 @@
 description: "Test Google, GitHub, Apple and other OAuth sign-in in Spring Boot with Mockatoo: a Spring profile for Spring Security's OAuth2 client, Playwright tests and CI."
 title: "Test Spring Boot OAuth2 login · Mockatoo"
 datePublished: 2026-11-18
-lastModified: 2026-12-11
+lastModified: 2026-12-19
 ---
 
 # Spring Boot
@@ -234,7 +234,7 @@ More in [Run in CI](ci.md).
 
 ## Next steps
 
-- [All examples](https://github.com/mockatoo/examples): Spring Boot, Flask, Laravel, Django, Auth.js, Better Auth, SvelteKit, Nuxt, Hono and NestJS
+- [All examples](https://github.com/mockatoo/examples): Spring Boot, Flask, Laravel, Django, Auth.js, Better Auth, SvelteKit, Nuxt, Hono, NestJS and Phoenix
 - [Playwright](playwright.md) · [Email tags](email-tags.md) · [Account flow](account-flow.md) · [Run in CI](ci.md)
 - [Let your coding agent sign in](https://mockatoo.globalunderdog.com/learn/coding-agent-sign-in): have Claude Code, Codex or Cursor set up sign-in and verify it with a passing test
 - [OAuth on localhost, previews and CI](https://mockatoo.globalunderdog.com/learn/oauth-localhost-preview-ci): why each new URL needs a registered redirect URI, and how to sign in without one
