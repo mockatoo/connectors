@@ -94,7 +94,8 @@ end
   callback, so localhost and preview URLs need no provider setup.
 - The mock is on whenever `NODE_ENV` isn't `production`, or when
   `MOCKATOO_FORCE` is `true`. The example's committed `.env` sets
-  `MOCKATOO_FORCE=true`, so delete that line before you use real providers.
+  `MOCKATOO_FORCE=true`; delete that line and set `NODE_ENV=production` to use
+  real providers.
 - Without `use_mock`, the strategies keep their real URLs and the app raises at
   startup if a provider's client ID or secret is missing.
 
@@ -126,15 +127,16 @@ config :ueberauth, Ueberauth,
 [`lib/ueberauth_phoenix/mock_strategies.ex`](https://github.com/mockatoo/examples/blob/main/ueberauth-phoenix/lib/ueberauth_phoenix/mock_strategies.ex)
 defines each wrapper. It checks the mock mode at request time and delegates to
 the real strategy otherwise, so a real sign-in never runs mock-only code. The
-Google wrapper reads the profile from the mock's signed `id_token` instead of
-calling the userinfo endpoint:
+Google wrapper runs the real callback, then replaces its userinfo result with
+the claims from the mock's signed `id_token`:
 
 ```elixir
 def handle_callback!(conn) do
   if mock_mode?() do
-    # Mock-only: skip the userinfo call and read the claims from the
-    # mock-signed id_token instead. Real mode delegates below, where the
-    # strategy fetches Google's userinfo endpoint itself.
+    # Mock-only: the real callback's userinfo call fails against real Google,
+    # so its result is replaced with the claims from the mock-signed
+    # id_token. Real mode delegates below, where the strategy fetches
+    # Google's userinfo endpoint itself.
     result = Ueberauth.Strategy.Google.handle_callback!(conn)
 
     case result.private[:google_token] do
@@ -192,9 +194,9 @@ end
 def callback(%{assigns: %{ueberauth_failure: failure}} = conn, _params) do
   require Logger
   Logger.error("Ueberauth failure: #{inspect(failure)}")
-  # …
   redirect(conn, to: "/?error=sign-in")
 end
+# …
 ```
 
 - The callback route accepts `POST` because Apple's `form_post` response mode
@@ -226,11 +228,11 @@ settings the example adds, in `config.exs`, `runtime.exs` and the wrappers:
 | Apple | `response_mode: "form_post"`, `callback_methods: ["GET", "POST"]`, a `POST` callback route, and in the mock a hand-rolled token exchange |
 | Facebook | `token_method: :get`, and `profile_fields: "id,name,email"` |
 
-Apple is the hardest. The real strategy signs its client secret as a JWT from a
-private key that a test environment doesn't have, so the mock-mode wrapper posts
-the shared secret to the token endpoint itself and reads the email from the
-mock-signed `id_token` without verifying it. In real mode it delegates to the
-real strategy, which verifies the token:
+Apple is the hardest. Apple's token endpoint requires a client secret signed as
+a JWT from a private key that a test environment doesn't have, so the mock-mode
+wrapper posts the shared secret to the token endpoint itself and reads the email
+from the mock-signed `id_token` without verifying it. In real mode it delegates
+to the real strategy, which verifies the token:
 
 ```elixir
 def handle_callback!(%Plug.Conn{params: %{"code" => code, "id_token" => id_token}} = conn) do
@@ -256,10 +258,7 @@ end
 See each provider's page, e.g. [Apple](providers/apple.md), for its flow and
 known differences.
 
-Discord, LinkedIn, Microsoft and X aren't in the example. Ueberauth's Discord
-and Microsoft strategies hard-code their profile endpoints, the LinkedIn
-strategy pins an incompatible `oauth2` dependency, and Ueberauth's Twitter
-strategy uses OAuth 1.0 while Mockatoo's X provider uses OAuth 2.0.
+Discord, LinkedIn, Microsoft and X aren't in the example.
 
 ## Run it
 
@@ -370,20 +369,18 @@ and the Playwright tests. More in [Run in CI](ci.md).
 
 ## Troubleshooting
 
-Symptoms that every stack shares — the real provider's login page opening,
-test credentials missing from the environment, a sign-in failing after a
-password change — live in the [Playwright guide](playwright.md). The ones
-specific to this setup:
-
-| Symptom | Fix |
-| --- | --- |
-| `Set SESSION_SECRET to at least 64 characters in .env.local` on startup | Phoenix's cookie store needs a long `secret_key_base`. Generate one with `openssl rand -base64 48` |
-| `Set GOOGLE_CLIENT_ID before starting the app` (or another provider's `_CLIENT_ID` or `_CLIENT_SECRET`) | The mock is off, so the app wants real credentials for all four providers. Keep `MOCKATOO_FORCE=true` in `.env` for the mock, or supply every provider's variables |
-| The page shows `Sign-in failed. Try again.` | Authorization was denied or the callback failed. The server log has a `Ueberauth failure:` line with the reason. For Apple, keep the `POST` callback route and `callback_methods: ["GET", "POST"]` ([above](#handle-provider-differences)) |
+Symptoms that every stack shares (the real provider's login page opening, test
+credentials missing from the environment, a sign-in failing after a password
+change, a startup raise about a short `SESSION_SECRET` or a missing
+`GOOGLE_CLIENT_ID`) live in the [Playwright guide](playwright.md). One is
+specific to this setup: when a page shows `Sign-in failed. Try again.`,
+authorization was denied or the callback failed, and the server log has a
+`Ueberauth failure:` line with the reason. For Apple, keep the `POST` callback
+route and `callback_methods: ["GET", "POST"]` ([above](#handle-provider-differences)).
 
 ## Next steps
 
-- [All examples](https://github.com/mockatoo/examples): Phoenix, NestJS, Spring Boot, Flask, Laravel, Django, Auth.js, Better Auth, SvelteKit, Nuxt and Hono
+- [All examples](https://github.com/mockatoo/examples): Phoenix, NestJS, Remix, Spring Boot, Flask, Laravel, Django, Auth.js, Better Auth, SvelteKit, Nuxt and Hono
 - [Playwright](playwright.md) · [Email tags](email-tags.md) · [Account flow](account-flow.md) · [Run in CI](ci.md)
 - [Let your coding agent sign in](https://mockatoo.globalunderdog.com/learn/coding-agent-sign-in): have Claude Code, Codex or Cursor set up sign-in and verify it with a passing test
 - [OAuth on localhost, previews and CI](https://mockatoo.globalunderdog.com/learn/oauth-localhost-preview-ci): why each new URL needs a registered redirect URI, and how to sign in without one
