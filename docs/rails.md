@@ -212,6 +212,8 @@ use `button_to`, which generates a form with Rails' CSRF token:
 
 ```erb
 <%= button_to "/auth/google_oauth2", method: :post, class: "provider" do %>
+  Google
+<% end %>
 ```
 
 [`config/application.rb`](https://github.com/mockatoo/examples/blob/main/omniauth-rails/config/application.rb)
@@ -292,8 +294,8 @@ export default defineConfig({
 ```
 
 `pnpm build` runs `bundle config set --local path vendor/bundle && bundle install`,
-and `pnpm start` runs `bundle exec puma -C config/puma.rb` with `.env` and
-`.env.local` loaded.
+and `pnpm start` runs `pnpm build` first before starting
+`bundle exec puma -C config/puma.rb` with `.env` and `.env.local` loaded.
 [`tests/sign-in.spec.ts`](https://github.com/mockatoo/examples/blob/main/omniauth-rails/tests/sign-in.spec.ts)
 loops over Google, GitHub and Facebook. Each provider gets an authorize test
 (sign in, reload to verify the cookie session, sign out) and a deny test:
@@ -365,14 +367,20 @@ Rails config and controllers, and the Playwright tests. More in
 
 Shared symptoms (the real provider's login page opening, missing test
 credentials, sign-in failing after a password change) are in the
-[Playwright guide](playwright.md). These are specific to this Rails setup:
+[Playwright guide](playwright.md).
 
-| Symptom | Fix |
-| --- | --- |
-| `Set SESSION_SECRET to at least 32 characters in .env.local` | Generate a secret with `openssl rand -base64 32` and put it in `.env.local` or the CI environment |
-| `Set GOOGLE_CLIENT_ID before starting the app` (or GitHub / Facebook) | `RAILS_ENV` or `NODE_ENV` is `production` without `MOCKATOO_FORCE=true`; supply the real provider's credentials |
-| `Sign-in failed. Try again.` | Authorization was denied, OmniAuth routed to `/auth/failure`, or `omniauth.auth` had no email |
-| Request to `/o/oauth2/v2/auth` or `/oauth/access_token` without prefix | Use full URLs in `client_options` so Ruby's `oauth2` gem does not strip `/google` or `/facebook/graph` via `URI.join` |
+If boot fails with `Set SESSION_SECRET to at least 32 characters in .env.local`,
+generate a secret with `openssl rand -base64 32` and put it in `.env.local` or
+the CI environment. If it fails with `Set GOOGLE_CLIENT_ID before starting the
+app` (or the GitHub or Facebook equivalent), `RAILS_ENV` or `NODE_ENV` is
+`production` without `MOCKATOO_FORCE=true`, so supply the real provider's
+credentials.
+
+`Sign-in failed. Try again.` means authorization was denied, OmniAuth routed to
+`/auth/failure`, or `omniauth.auth` had no email. If a request hits
+`/o/oauth2/v2/auth` or `/oauth/access_token` without its provider prefix, use
+full URLs in `client_options` so Ruby's `oauth2` gem does not strip `/google`
+or `/facebook/graph` via `URI.join`.
 
 ## Next steps
 
