@@ -2,7 +2,7 @@
 description: "Test Google, GitHub, Apple and Facebook OAuth sign-in in Phoenix with Mockatoo: Ueberauth strategy wrappers that point at the mock, Playwright tests and CI."
 title: "Test Phoenix OAuth login with Ueberauth · Mockatoo"
 datePublished: 2026-12-19
-lastModified: 2026-12-19
+lastModified: 2026-12-21
 tested:
   ueberauth-phoenix: ["@playwright/test@1.66.1"]
 ---
@@ -380,7 +380,7 @@ route and `callback_methods: ["GET", "POST"]` ([above](#handle-provider-differen
 
 ## Next steps
 
-- [All examples](https://github.com/mockatoo/examples): Phoenix, NestJS, Remix, Spring Boot, Flask, Laravel, Django, Auth.js, Better Auth, SvelteKit, Nuxt and Hono
+- [All examples](https://github.com/mockatoo/examples): Phoenix, NestJS, Remix, Spring Boot, Flask, Laravel, Django, Auth.js, Better Auth, SvelteKit, Nuxt, Hono and Rails
 - [Playwright](playwright.md) · [Email tags](email-tags.md) · [Account flow](account-flow.md) · [Run in CI](ci.md)
 - [Let your coding agent sign in](https://mockatoo.globalunderdog.com/learn/coding-agent-sign-in): have Claude Code, Codex or Cursor set up sign-in and verify it with a passing test
 - [OAuth on localhost, previews and CI](https://mockatoo.globalunderdog.com/learn/oauth-localhost-preview-ci): why each new URL needs a registered redirect URI, and how to sign in without one
