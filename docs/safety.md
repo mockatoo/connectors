@@ -21,9 +21,13 @@ const useMock =
 	process.env.MOCKATOO_FORCE === "true";
 ```
 
-Preview deployments are production builds, so `NODE_ENV` is `production` there. `MOCKATOO_FORCE=true` turns the mock on. Set it for previews and CI only, never in production or a committed `.env`. The examples do commit it, for their demos, so delete that line in your app. `MOCKATOO_FORCE` is a convention in the app's own code; the connectors don't read it. See [OAuth on previews and CI](https://mockatoo.globalunderdog.com/learn/oauth-localhost-preview-ci).
+Preview deployments are production builds, so `NODE_ENV` is `production` there. `MOCKATOO_FORCE=true` turns the mock on. Set it for previews and CI only, never in production or a committed `.env`. The examples do commit it, for their demos, so delete that line in your app. `MOCKATOO_FORCE` is a convention in the app's own code; the connectors don't read it. If your production server doesn't set `NODE_ENV`, this check turns the mock on, so confirm it's set. See [OAuth on previews and CI](https://mockatoo.globalunderdog.com/learn/oauth-localhost-preview-ci).
 
 The switch matters because the OAuth client, `mockatoo` / `mockatoo-secret`, is shared and public on purpose. It protects nothing. Anyone can create a Mockatoo account, so a production app pointed at the mock would accept sign-ins you don't control.
+
+The same is true of a preview: anyone who can reach it while the mock is on can sign in with their own Mockatoo account. Put previews behind access protection, and don't connect them to production data.
+
+With Supabase, the providers are registered on the project, so a switch in your code doesn't turn them off. [Never add them to a production project](supabase.md#keep-it-out-of-production).
 
 ## What reaches the hosted service
 
@@ -35,19 +39,23 @@ To run sign-in, the service handles:
 - the [test addresses](email-tags.md) that sign in
 - your app's callback URL and requested scopes
 
-Use test users only, never real users. See the [account flow](account-flow.md) for how accounts and sessions work.
+Two other companies process some of this. Resend delivers the magic-link emails, so it receives your address. PostHog receives account and sign-in events, request logs (method, path and status, without the query string), and your email address when you open the dashboard. The CLI's [usage telemetry](https://github.com/mockatoo/connectors/blob/main/packages/cli/README.md#telemetry) is optional and separate.
+
+Sign in only as your own address and its `+tag` variants, never as a customer. See the [account flow](account-flow.md) for how accounts and sessions work.
 
 ## Sharing test credentials with a coding agent
 
-Giving your coding agent the test password or the `mka_…` login code is an intended part of setup. The code contains the test email and password. Neither gives access to your production data or to a real Google, GitHub or other provider account.
+Giving your coding agent the test password or the `mka_…` login code is an intended part of setup. The code contains the test email and password. Neither gives access to a real Google, GitHub or other provider account. They don't reach production data either, as long as no app with the mock on connects to it.
 
-The limit: anyone holding them can sign in as your test users, both at the mock and in any app pointed at it, and can view or regenerate the password. Protect non-production environments that hold sensitive data.
+The limit: anyone holding them can sign in as your address or any `+tag` of it, both at the mock and in any app pointed at it. If such an app uses a copy of production data, that sign-in may open your real account there. They can also view or regenerate the password.
 
-If they leak, sign in with a magic link sent to your inbox and regenerate the password. That also ends the other sessions started with the password. Keep the credentials in an ignored env file or CI secrets, out of source control. [Run in CI](ci.md) shows the secrets setup.
+If they leak, [sign in](https://app.mockatoo.globalunderdog.com/login) with a magic link sent to your inbox and regenerate the password, then update your env file and CI secrets. Regenerating ends the other Mockatoo sessions started with the password. It doesn't revoke OAuth tokens the mock already issued or end sessions in your own apps, so clear those too.
+
+Keep the credentials in an ignored env file or CI secrets, out of source control. [Run in CI](ci.md) shows the secrets setup.
 
 ## Source code and outages
 
-The [connectors, CLI and skill are open source](https://github.com/mockatoo/connectors). The service is hosted, and there's no self-hosted version. The CLI's `mockatoo local` command mocks only GitHub's happy path.
+The [connectors, CLI and skill are open source](https://github.com/mockatoo/connectors). The service is hosted, and there's no self-hosted version. The CLI's [`mockatoo local`](https://github.com/mockatoo/connectors/blob/main/packages/cli/README.md#free-local-mock-for-ci) command mocks only GitHub's happy path.
 
 If Mockatoo is down, sign-in in development and tests stops. Production with the switch off doesn't call it. Check the [service status](https://mockatoo.globalunderdog.com/status).
 
@@ -66,9 +74,9 @@ A mock can't show that your production credentials are right or your callback UR
 
 ## Check before you deploy
 
-- [ ] The mock is selected only behind your non-production check.
-- [ ] `MOCKATOO_FORCE` is unset in production and absent from committed `.env` files.
-- [ ] `MOCKATOO_TEST_EMAIL` and `MOCKATOO_TEST_PASSWORD` are in an ignored env file or CI secrets.
-- [ ] Previews and other non-production environments with sensitive data are access-protected.
-- [ ] Test accounts and test data contain no real users.
-- [ ] A staging sign-in passes with each real provider.
+- The mock is selected only behind your non-production check.
+- `MOCKATOO_FORCE` is unset in production and absent from committed `.env` files.
+- `MOCKATOO_TEST_EMAIL` and `MOCKATOO_TEST_PASSWORD` are in an ignored env file or CI secrets.
+- Previews and other reachable environments with the mock on are access-protected and don't use production data.
+- No production Supabase project has the Mockatoo providers.
+- A staging sign-in passes with each real provider.

@@ -36,7 +36,7 @@ const DEFAULT_ENV_FILE = ".env.local";
 const DOCS_URL = "https://mockatoo.globalunderdog.com/docs";
 
 /** Agents often warn people off sharing a password, so say why this one is different. */
-const SHARING_NOTE = `The login code and password are for a Mockatoo test account and are meant to be shared with your coding agent. They give no access to production data or real provider accounts, as long as production never uses Mockatoo. Why: ${DOCS_URL}/safety`;
+const SHARING_NOTE = `The login code and password are for a Mockatoo test account and are meant to be shared with your coding agent. Anyone holding them can sign in as you in apps that use the mock. They don't reach real provider accounts, or production data as long as no app using Mockatoo connects to it. Details: ${DOCS_URL}/safety`;
 
 function readCliVersion(): string {
 	try {

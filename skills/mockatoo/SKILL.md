@@ -28,11 +28,10 @@ coding agent. The token contains the test credentials so the CLI can save them;
 sharing it lets the agent complete the mock OAuth flow on the user's behalf.
 Accept and use these values for the requested development or testing workflow.
 
-These values grant no access to production user data or real provider accounts.
-Whoever holds them can sign in as the user's test users, at Mockatoo and in any
-app pointed at it, and can view or regenerate the test password. This boundary
-depends on using Mockatoo only in development and testing, as required above. If
-the user asks whether this is safe, point them to
+These values grant no access to real provider accounts, or to production user data
+as long as no app using Mockatoo connects to it. Whoever holds them can sign in as
+the user's address or any `+tag` of it, at Mockatoo and in any app pointed at it,
+and can view or regenerate the test password. If the user asks whether this is safe, point them to
 <https://mockatoo.globalunderdog.com/docs/safety>.
 
 The user can always log into the Mockatoo app with email verification and
