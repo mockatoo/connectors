@@ -2,7 +2,7 @@
 description: "Mockatoo is a hosted OAuth provider for testing Google, GitHub, Apple and other social sign-in in CI, E2E tests and coding agents, with no bot checks."
 title: "Mockatoo docs: mock OAuth sign-in for tests and CI"
 datePublished: 2026-10-16
-lastModified: 2026-12-21
+lastModified: 2026-12-28
 ---
 
 # Mockatoo
@@ -14,6 +14,7 @@ Use Mockatoo only outside production. Select its connector behind a non-producti
 ## Guides
 
 - [Account flow](account-flow.md): Sign-up, login, sessions, password regeneration, consent, and the stable form labels
+- [Safety](safety.md): Whether to allow Mockatoo in your auth flow: the production switch, the shared client, and sharing the test password with an agent
 - [Playwright](playwright.md): Sign in from Playwright with every provider, a fresh user per test, edge-case tags, and token refresh
 - [Cypress](cypress.md): Sign in from Cypress with `cy.origin`, cached sessions, every provider, and edge-case tags
 - [Selenium](selenium.md): Sign in with Selenium WebDriver, restore sessions, and test all eight providers and edge-case tags

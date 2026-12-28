@@ -2,7 +2,7 @@
 description: "Run OAuth sign-in tests in GitHub Actions with Mockatoo: store the test credentials as secrets, add the workflow, and give parallel workers separate users."
 title: "Run OAuth login tests in GitHub Actions CI · Mockatoo"
 datePublished: 2026-11-05
-lastModified: 2026-12-11
+lastModified: 2026-12-28
 tested:
   better-auth-next: ["@playwright/test@1.64.1", cypress@16.2.0, selenium-webdriver@4.53.0]
   authjs-next: ["@playwright/test@1.64.1", cypress@16.2.0, selenium-webdriver@4.53.0]
@@ -13,7 +13,7 @@ tested:
 ## Add Test Credentials as GitHub secrets
 
 Create `MOCKATOO_TEST_EMAIL` and `MOCKATOO_TEST_PASSWORD` as repository or environment secrets in
-GitHub. Use the email and password from your Mockatoo dashboard. The Next.js examples use the same two environment variables in Playwright, Cypress,
+GitHub. Use the email and password from your Mockatoo dashboard. [Safety](safety.md) covers what they give access to. The Next.js examples use the same two environment variables in Playwright, Cypress,
 and Selenium.
 
 ```yaml

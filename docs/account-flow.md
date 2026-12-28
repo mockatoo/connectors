@@ -2,7 +2,7 @@
 description: "How Mockatoo test accounts work: magic-link sign-up, password login, sessions, password regeneration, the consent screen, and stable form labels."
 title: "Test account flow for OAuth sign-in · Mockatoo"
 datePublished: 2026-10-16
-lastModified: 2026-12-11
+lastModified: 2026-12-28
 ---
 
 # Account flow
@@ -16,10 +16,11 @@ and email/password login.
 ## Sessions and passwords
 
 All signed-in sessions can view and regenerate the password. Regeneration
-invalidates other password sessions.
+invalidates other password sessions. See [Safety](safety.md) for what the
+password gives access to and why you can share it with a coding agent.
 
 Password logins have no usage cap for now.
-Sessions last one day; magic links expire after 10 minutes and work once.
+Sessions last one year; magic links expire after 10 minutes and work once.
 
 ## OAuth sign-in and consent
 

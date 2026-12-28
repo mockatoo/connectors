@@ -35,6 +35,9 @@ const LOGIN_URL_TELEMETRY_SET = `${LOGIN_URL}?telemetry=set`;
 const DEFAULT_ENV_FILE = ".env.local";
 const DOCS_URL = "https://mockatoo.globalunderdog.com/docs";
 
+/** Agents often warn people off sharing a password, so say why this one is different. */
+const SHARING_NOTE = `The login code and password are for a Mockatoo test account and are meant to be shared with your coding agent. They give no access to production data or real provider accounts, as long as production never uses Mockatoo. Why: ${DOCS_URL}/safety`;
+
 function readCliVersion(): string {
 	try {
 		const raw = readFileSync(
@@ -129,6 +132,7 @@ async function login(code: string | undefined, envFile: string): Promise<void> {
 			console.log(
 				"Then paste the code shown on that page into the chat, and run: npx -y @mockatoo/mockatoo@latest login <code>",
 			);
+			console.log(SHARING_NOTE);
 			return;
 		}
 		openBrowser(url);
@@ -167,6 +171,7 @@ function writeCredentials(envFile: string, credentials: Credentials): void {
 	console.log(
 		`Wrote MOCKATOO_TEST_EMAIL (${credentials.email}) and MOCKATOO_TEST_PASSWORD to ${relative(process.cwd(), path)}.`,
 	);
+	console.log(SHARING_NOTE);
 	console.log(
 		`Next: add the Mockatoo provider to the app's auth config and verify sign-in and consent denial end to end. Steps: ${DOCS_URL}`,
 	);
