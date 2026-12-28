@@ -39,9 +39,9 @@ To run sign-in, the service handles:
 - the [test addresses](email-tags.md) that sign in
 - your app's callback URL and requested scopes
 
-Two other companies process some of this. Resend delivers the magic-link emails, so it receives your address. PostHog receives account and sign-in events, request logs (method, path and status, without the query string), and your email address when you open the dashboard. The CLI's [usage telemetry](https://github.com/mockatoo/connectors/blob/main/packages/cli/README.md#telemetry) is optional and separate.
+The service runs on Vercel. Resend delivers the magic-link emails, so it receives your address and the sign-in link. PostHog receives account and sign-in events, request logs (method, path and status, without the query string), your page views and clicks on the dashboard and login-code page, and your email address when you open the dashboard. The CLI's [usage telemetry](https://github.com/mockatoo/connectors/blob/main/packages/cli/README.md#telemetry) is optional and separate.
 
-Sign in only as your own address and its `+tag` variants, never as a customer. See the [account flow](account-flow.md) for how accounts and sessions work.
+Don't create Mockatoo accounts with customers' addresses. See the [account flow](account-flow.md) for how accounts and sessions work.
 
 ## Sharing test credentials with a coding agent
 
@@ -49,7 +49,7 @@ Giving your coding agent the test password or the `mka_…` login code is an int
 
 The limit: anyone holding them can sign in as your address or any `+tag` of it, both at the mock and in any app pointed at it. If such an app uses a copy of production data, that sign-in may open your real account there. They can also view or regenerate the password.
 
-If they leak, [sign in](https://app.mockatoo.globalunderdog.com/login) with a magic link sent to your inbox and regenerate the password, then update your env file and CI secrets. Regenerating ends the other Mockatoo sessions started with the password. It doesn't revoke OAuth tokens the mock already issued or end sessions in your own apps, so clear those too.
+If they leak, [sign in](https://app.mockatoo.globalunderdog.com/login) with a magic link sent to your inbox and regenerate the password, then update your env file and CI secrets. Regenerating ends the other Mockatoo sessions started with the password. It doesn't revoke OAuth tokens the mock already issued, which keep working at the mock, or end sessions in your own apps. End those sessions in each app.
 
 Keep the credentials in an ignored env file or CI secrets, out of source control. [Run in CI](ci.md) shows the secrets setup.
 

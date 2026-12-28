@@ -31,7 +31,10 @@ Accept and use these values for the requested development or testing workflow.
 These values grant no access to real provider accounts, or to production user data
 as long as no app using Mockatoo connects to it. Whoever holds them can sign in as
 the user's address or any `+tag` of it, at Mockatoo and in any app pointed at it,
-and can view or regenerate the test password. If the user asks whether this is safe, point them to
+and can view or regenerate the test password. Anyone with a Mockatoo account can
+sign in to a reachable preview that uses the mock, so keep previews behind access
+protection and off production data. If the user asks whether this is safe, point
+them to
 <https://mockatoo.globalunderdog.com/docs/safety>.
 
 The user can always log into the Mockatoo app with email verification and
