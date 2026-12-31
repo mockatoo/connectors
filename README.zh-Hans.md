@@ -7,7 +7,7 @@
 <h1 align="center">Mockatoo</h1>
 
 <p align="center">
-  <strong>在 CI 中测试 Google、Microsoft、GitHub、Apple、Discord、LinkedIn、X和Facebook 登录，不会被拦截</strong><br>
+  <strong>在 CI 中测试 Google、Microsoft、GitHub、Apple、Discord、LinkedIn、X 和 Facebook 登录，不会被拦截</strong><br>
   用智能体做开发、跑端到端测试和 CI，一个免费的 OAuth 提供商就够了。无需注册应用，没有人机验证，也不用依赖容易失效的变通办法。
 </p>
 
