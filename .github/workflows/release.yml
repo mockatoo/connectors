@@ -81,6 +81,8 @@ jobs:
           RELEASE_VERSION: ${{ steps.package.outputs.version }}
         run: |
           cd "$PACKAGE_DIRECTORY"
+          # npm would show any of these as the package page instead of README.md.
+          rm -f README.*.md
           if [[ "$RELEASE_VERSION" == *-* ]]; then
             npm publish --access public --tag next
           else
