@@ -62,7 +62,7 @@ export const auth = betterAuth({
 });
 ```
 
-クライアント側のコードは変更不要です：
+クライアント側のコードは変更不要です。
 
 ```ts
 await authClient.signIn.social({ provider: "google" });
@@ -89,7 +89,7 @@ await authClient.signIn.social({ provider: "google" });
 
 ## Generic OAuth用ヘルパー
 
-Better Authの`genericOAuth`プラグインでプロバイダーを設定しているアプリでは、`mockatoo()`でMockatooを追加します。ログインにはGoogleのモックを使うため、アプリを登録したり、シークレットを自分で用意したりする必要はありません：
+Better Authの`genericOAuth`プラグインでプロバイダーを設定しているアプリでは、`mockatoo()`でMockatooを追加します。ログインにはGoogleのモックを使うため、アプリを登録したり、シークレットを自分で用意したりする必要はありません。
 
 ```ts
 import { genericOAuth } from "better-auth/plugins";
@@ -110,7 +110,7 @@ import { MOCKATOO_URL } from "@mockatoo/connect-better-auth";
 const loginOrigin = new URL(MOCKATOO_URL).origin;
 ```
 
-`MOCKATOO_URL` の値は、モジュールの読み込み時に `process.env.MOCKATOO_URL` から取得されます。この環境変数が未設定または空の場合は、`https://app.mockatoo.globalunderdog.com` が使われます。環境変数による上書きはMockatoo自体の開発用で、コネクターをimportする前に設定しておく必要があります。オリジンを上書きする方法としてサポートしているのは `process.env.MOCKATOO_URL` だけで、コネクターに `origin` オプションはありません。
+`MOCKATOO_URL`の値は、モジュールの読み込み時に`process.env.MOCKATOO_URL`から取得されます。この環境変数が未設定または空の場合は、`https://app.mockatoo.globalunderdog.com`が使われます。環境変数による上書きはMockatoo自体の開発用で、コネクターをimportする前に設定しておく必要があります。オリジンを上書きする方法としてサポートしているのは`process.env.MOCKATOO_URL`だけで、コネクターに`origin`オプションはありません。
 
 ## 動作確認
 

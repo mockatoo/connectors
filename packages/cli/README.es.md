@@ -40,7 +40,7 @@ npx -y @mockatoo/mockatoo@latest init
 npx -y @mockatoo/mockatoo@latest init --install-skill
 ```
 
-Con un agente de programación o en CI, el comando muestra un enlace para iniciar sesión y termina. Una vez iniciada la sesión, la página muestra un código de acceso (`mka_…`). Pégalo en la terminal o ejecuta:
+Con un agente de programación o en CI, el comando muestra un enlace para iniciar sesión y termina. Una vez iniciada la sesión, la página muestra un código de inicio de sesión (`mka_…`). Pégalo en la terminal o ejecuta:
 
 ```sh
 npx -y @mockatoo/mockatoo@latest login mka_…
@@ -99,6 +99,6 @@ Usa `--json` para obtener una salida procesable por otros programas e informa de
 
 ## Telemetría
 
-La telemetría anónima de uso de la CLI (`cli_command_run` con `command`, `framework`, `success`, `error_kind`, `cli_version`, `node_version`, `os`, `agent` y un ID de instalación aleatorio guardado en `~/.config/mockatoo/telemetry.json`) solo se envía si antes la confirmas en `/cli` o la activas. Nunca incluye correos electrónicos, contraseñas, códigos de acceso, rutas de archivos ni el contenido de `.env`.
+La telemetría anónima de uso de la CLI (`cli_command_run` con `command`, `framework`, `success`, `error_kind`, `cli_version`, `node_version`, `os`, `agent` y un ID de instalación aleatorio guardado en `~/.config/mockatoo/telemetry.json`) solo se envía si antes la confirmas en `/cli` o la activas. Nunca incluye correos electrónicos, contraseñas, códigos de inicio de sesión, rutas de archivos ni el contenido de `.env`.
 
 Gestiónala con `mockatoo telemetry status|enable|disable`. Siempre está desactivada si se define `DO_NOT_TRACK=1`, `MOCKATOO_TELEMETRY_DISABLED=1` o `CI`; para activarla con una variable de entorno, usa `MOCKATOO_TELEMETRY=1`.

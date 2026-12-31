@@ -28,7 +28,7 @@
 
 # @mockatoo/connect-authjs
 
-Pour conserver votre intégration de la connexion Google, utilisez un helper de provider comme `MockGoogle()` :
+Pour conserver votre intégration de la connexion Google, utilisez un helper de fournisseur comme `MockGoogle()` :
 
 ```ts
 import NextAuth from "next-auth";

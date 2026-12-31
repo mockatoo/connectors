@@ -28,7 +28,7 @@
 
 # @mockatoo/connect-authjs
 
-`MockGoogle()` などのプロバイダーヘルパーを使えば、Googleログインの実装をそのまま維持できます。
+`MockGoogle()`などのプロバイダーヘルパーを使えば、Googleログインの実装をそのまま維持できます。
 
 ```ts
 import NextAuth from "next-auth";
@@ -44,7 +44,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
 シークレットやコールバックURLの設定も含め、Auth.jsのアプリケーション設定は普段のままにしてください。モック用の共有クライアント認証情報は、モック側が自動で設定します。[実際に動かせるNext.jsのサンプル](https://github.com/mockatoo/examples/tree/main/authjs-next)も参照してください。
 
-このコネクターは、next-auth v5、`@auth/sveltekit`、その他の `@auth/*` アダプター、`@auth/core` の単体利用に対応しており、importの書き方はどれも同じです。peer dependencyの `@auth/core` はoptionalです。next-auth v5ではnext-auth経由で、`@auth/*` アダプターではそのアダプター経由で、`@auth/core` がすでに入っているためです。個別にインストールするのは、`@auth/core` を単体で使うアプリの場合（または、npmやpnpmが推移的依存としてインストールされたものを再利用しない場合）だけです。対応する最低バージョンは0.32.0で、これはnext-auth 5.0.0-beta.19に同梱されているバージョンです。
+このコネクターは、next-auth v5、`@auth/sveltekit`、その他の`@auth/*`アダプター、`@auth/core`の単体利用に対応しており、importの書き方はどれも同じです。peer dependencyの`@auth/core`はoptionalです。next-auth v5ではnext-auth経由で、`@auth/*`アダプターではそのアダプター経由で、`@auth/core`がすでに入っているためです。個別にインストールするのは、`@auth/core`を単体で使うアプリの場合（または、npmやpnpmが推移的依存としてインストールされたものを再利用しない場合）だけです。対応する最低バージョンは0.32.0で、これはnext-auth 5.0.0-beta.19に同梱されているバージョンです。
 
 ## MockatooのURL
 
@@ -56,4 +56,4 @@ import { MOCKATOO_URL } from "@mockatoo/connect-authjs";
 const loginOrigin = new URL(MOCKATOO_URL).origin;
 ```
 
-`MOCKATOO_URL` の値は、モジュールの読み込み時に `process.env.MOCKATOO_URL` から取得されます。この環境変数が未設定または空の場合は、`https://app.mockatoo.globalunderdog.com` が使われます。環境変数による上書きはMockatoo自体の開発用で、コネクターをimportする前に設定しておく必要があります。オリジンを上書きする方法としてサポートしているのは `process.env.MOCKATOO_URL` だけで、コネクターに `origin` オプションはありません。
+`MOCKATOO_URL`の値は、モジュールの読み込み時に`process.env.MOCKATOO_URL`から取得されます。この環境変数が未設定または空の場合は、`https://app.mockatoo.globalunderdog.com`が使われます。環境変数による上書きはMockatoo自体の開発用で、コネクターをimportする前に設定しておく必要があります。オリジンを上書きする方法としてサポートしているのは`process.env.MOCKATOO_URL`だけで、コネクターに`origin`オプションはありません。
