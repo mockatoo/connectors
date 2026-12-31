@@ -12,6 +12,10 @@
 </p>
 
 <p align="center">
+  English · <a href="https://github.com/mockatoo/connectors/blob/main/packages/cli/README.pt-BR.md">Português (Brasil)</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/mockatoo/connectors/actions/workflows/ci.yml"><img src="https://github.com/mockatoo/connectors/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
