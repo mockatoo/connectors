@@ -34,13 +34,13 @@
 npx -y @mockatoo/mockatoo@latest init
 ```
 
-`init` 还可以安装 [Mockatoo skill](https://github.com/mockatoo/connectors/blob/main/skills/mockatoo/SKILL.md)，让 coding agent 知道如何完成剩余配置。在终端中运行时，会先询问是否安装；在 coding agent 或 CI 中运行时不会询问，需要用 `--install-skill` 指定安装，或用 `--no-install-skill` 跳过。
+`init` 还可以安装 [Mockatoo skill](https://github.com/mockatoo/connectors/blob/main/skills/mockatoo/SKILL.md)，让编程智能体知道如何完成剩余配置。在终端中运行时，会先询问是否安装；在编程智能体或 CI 中运行时不会询问，需要用 `--install-skill` 指定安装，或用 `--no-install-skill` 跳过。
 
 ```sh
 npx -y @mockatoo/mockatoo@latest init --install-skill
 ```
 
-在 coding agent 或 CI 中运行时，该命令会输出一个登录链接，然后退出。登录后，页面上会显示登录码（`mka_…`）。将它粘贴到终端，或运行：
+在编程智能体或 CI 中运行时，该命令会输出一个登录链接，然后退出。登录后，页面上会显示登录码（`mka_…`）。将它粘贴到终端，或运行：
 
 ```sh
 npx -y @mockatoo/mockatoo@latest login mka_…

@@ -28,7 +28,7 @@
 
 # @mockatoo/connect-better-auth
 
-为社交登录增加测试模式的 Better Auth 插件。Google、GitHub 等提供商的登录都会走 Mockatoo 托管的 mock，因此端到端测试、CI 和 coding agent 不需要真实账号，不用注册应用，也不用想办法通过提供商的人机验证。
+为社交登录增加测试模式的 Better Auth 插件。Google、GitHub 等提供商的登录都会走 Mockatoo 托管的 mock，因此端到端测试、CI 和编程智能体不需要真实账号，不用注册应用，也不用想办法通过提供商的人机验证。
 
 ## 为什么需要插件
 

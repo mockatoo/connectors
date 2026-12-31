@@ -33,9 +33,9 @@
 
 ## 将 Mockatoo 接入你的应用
 
-### 使用 Agent 接入
+### 使用智能体接入
 
-把下面的提示词发给你的 Agent：
+把下面的提示词发给你的智能体：
 
 ```text
 Run `npx -y @mockatoo/mockatoo@latest init --install-skill` in this app's
