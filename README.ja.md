@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/mockatoo/connectors/blob/main/README.md">English</a> · <a href="https://github.com/mockatoo/connectors/blob/main/README.pt-BR.md">Português (Brasil)</a> · <a href="https://github.com/mockatoo/connectors/blob/main/README.es.md">Español</a> · <a href="https://github.com/mockatoo/connectors/blob/main/README.fr.md">Français</a> · 日本語
+  <a href="https://github.com/mockatoo/connectors/blob/main/README.md">English</a> · <a href="https://github.com/mockatoo/connectors/blob/main/README.pt-BR.md">Português (Brasil)</a> · <a href="https://github.com/mockatoo/connectors/blob/main/README.es.md">Español</a> · <a href="https://github.com/mockatoo/connectors/blob/main/README.fr.md">Français</a> · 日本語 · <a href="https://github.com/mockatoo/connectors/blob/main/README.zh-Hans.md">简体中文</a>
 </p>
 
 <p align="center">
