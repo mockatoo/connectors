@@ -32,7 +32,7 @@
 
 ## 为什么需要插件
 
-Better Auth 内置的提供商把端点写死在代码里，所以没法让 `socialProviders.google` 指向 mock。每个 `mockX()` 都会先构建 Better Auth 自带的提供商，再换成一个指向 mock 端点的副本。生成授权 URL、用授权码换取令牌、校验 ID token、映射用户资料，这些仍由 Better Auth 自己的代码完成，因此 `authClient.signIn.social({ provider: "google" })` 和回调 URL `/api/auth/callback/google` 都保持不变。
+Better Auth 内置的提供商把端点写死在代码里，所以没法让 `socialProviders.google` 指向 mock。每个 `mockX()` 都会先构建 Better Auth 自带的提供商，再换成一个指向 mock 端点的副本。生成授权 URL、用授权码换取令牌、校验 ID 令牌、映射用户资料，这些仍由 Better Auth 自己的代码完成，因此 `authClient.signIn.social({ provider: "google" })` 和回调 URL `/api/auth/callback/google` 都保持不变。
 
 ## 安装
 
